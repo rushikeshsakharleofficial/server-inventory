@@ -45,9 +45,9 @@ function PermissionMatrix({
       <table className="w-full text-xs">
         <thead>
           <tr>
-            <th className="text-left px-2 py-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider w-32">Feature</th>
+            <th className="text-left px-2 py-1 text-[11px] font-medium text-muted-foreground w-32">Feature</th>
             {catalog.actions.map((action) => (
-              <th key={action} className="px-2 py-1 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider text-center">{action}</th>
+              <th key={action} className="px-2 py-1 text-[11px] font-medium text-muted-foreground text-center">{action}</th>
             ))}
           </tr>
         </thead>
@@ -85,7 +85,7 @@ function PermissionMatrix({
 // ─── Shared dialog primitives ─────────────────────────────────────────────────
 
 function Label({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">{children}</label>;
+  return <label className="text-[11px] font-medium text-muted-foreground ">{children}</label>;
 }
 function Input({ label, value, onChange, required }: Readonly<{ label: string; value: string; onChange: (v: string) => void; required?: boolean }>) {
   return (
@@ -149,7 +149,7 @@ function PermissionDialog({
   return (
     <Modal onClose={onClose} className="w-full max-w-lg bg-surface rounded-lg ring-1 ring-border shadow-2xl flex flex-col max-h-[90vh]">
       <div className="p-4 border-b border-border shrink-0">
-        <h3 className="text-sm font-semibold">Edit IAM — {user.username}</h3>
+        <h3 className="text-sm font-medium">Edit IAM — {user.username}</h3>
       </div>
       <form className="p-4 space-y-4 overflow-y-auto flex-1" onSubmit={handleSave}>
         {groups.length > 0 && (
@@ -168,7 +168,7 @@ function PermissionDialog({
                       className="accent-primary"
                     />
                     {g.name}
-                    {locked && <span className="text-[10px] text-muted-foreground">(LDAP)</span>}
+                    {locked && <span className="text-[11px] text-muted-foreground">(LDAP)</span>}
                   </label>
                 );
               })}
@@ -225,7 +225,7 @@ function GroupDialog({
   return (
     <Modal onClose={onClose} className="w-full max-w-lg bg-surface rounded-lg ring-1 ring-border shadow-2xl flex flex-col max-h-[90vh]">
       <div className="p-4 border-b border-border shrink-0">
-        <h3 className="text-sm font-semibold">{group ? `Edit group — ${group.name}` : "New group"}</h3>
+        <h3 className="text-sm font-medium">{group ? `Edit group — ${group.name}` : "New group"}</h3>
       </div>
       <form className="p-4 space-y-3 overflow-y-auto flex-1" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
         <Input label="Name" value={name} onChange={setName} required />
@@ -327,22 +327,22 @@ function UsersGroupsPage() {
   return (
     <div className="p-6 space-y-4">
       <PageHeader
-        title="Users & Groups"
-        description="Manage operator accounts and IAM permission groups."
+        title="Users & groups"
+        description="Manage operator accounts and IAM permission groups"
         actions={
           tab === "users" ? (
             <button
               onClick={() => setNewUser(true)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-primary text-primary-foreground rounded-md"
             >
-              <Plus className="size-3.5" /> Add User
+              <Plus className="size-3.5" /> Add user
             </button>
           ) : (
             <button
               onClick={() => setNewGroup(true)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-primary text-primary-foreground rounded-md"
             >
-              <Plus className="size-3.5" /> New Group
+              <Plus className="size-3.5" /> New group
             </button>
           )
         }
@@ -368,7 +368,7 @@ function UsersGroupsPage() {
       {tab === "users" && (
         <Card className="overflow-hidden">
           <table className="w-full text-left">
-            <thead className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider bg-surface-muted border-b border-border">
+            <thead className="text-[11px] font-medium text-muted-foreground bg-surface-muted border-b border-border">
               <tr>
                 <th className="px-4 py-2 font-medium">Username</th>
                 <th className="px-4 py-2 font-medium">Role</th>
@@ -388,7 +388,7 @@ function UsersGroupsPage() {
                       ) : u.username}
                     </td>
                     <td className="px-4 py-2.5">
-                      <span className="text-xs bg-muted px-1.5 py-0.5 rounded border border-border uppercase">{u.role}</span>
+                      <span className="text-xs bg-muted px-1.5 py-0.5 rounded border border-border capitalize">{u.role}</span>
                       <span className="ml-1 text-xs bg-muted px-1.5 py-0.5 rounded border border-border">
                         {u.auth_source === "ldap" ? "LDAP" : "Local"}
                       </span>
@@ -431,7 +431,7 @@ function UsersGroupsPage() {
                 );
               })}
               {users && filteredUsers.length === 0 && (
-                <tr><td colSpan={5}><EmptyState title="No users" description='Click "Add User" to create the first operator account.' /></td></tr>
+                <tr><td colSpan={5}><EmptyState title="No users" description='Click "Add user" to create the first operator account.' /></td></tr>
               )}
             </tbody>
           </table>
@@ -441,7 +441,7 @@ function UsersGroupsPage() {
       {tab === "groups" && (
         <Card className="overflow-hidden">
           <table className="w-full text-left">
-            <thead className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider bg-surface-muted border-b border-border">
+            <thead className="text-[11px] font-medium text-muted-foreground bg-surface-muted border-b border-border">
               <tr>
                 <th className="px-4 py-2 font-medium">Name</th>
                 <th className="px-4 py-2 font-medium">Description</th>
@@ -472,7 +472,7 @@ function UsersGroupsPage() {
                 </tr>
               ))}
               {groups?.length === 0 && (
-                <tr><td colSpan={4}><EmptyState title="No groups" description="Create a group to bundle permissions." /></td></tr>
+                <tr><td colSpan={4}><EmptyState title="No groups" description="Create a group to bundle permissions" /></td></tr>
               )}
             </tbody>
           </table>
@@ -529,10 +529,10 @@ function EditProfileDialog({ user, onClose }: Readonly<{ user: LdapUserRow; onCl
     <Modal
       onClose={onClose}
       className="w-full max-w-md bg-surface rounded-lg ring-1 ring-border shadow-2xl"
-      backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
+      backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
     >
       <div className="p-4 border-b border-border">
-        <h3 className="text-sm font-semibold">Edit profile — {user.username}</h3>
+        <h3 className="text-sm font-medium">Edit profile — {user.username}</h3>
       </div>
       <form className="p-4 space-y-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
         {user.auth_source === "ldap" ? (
@@ -572,7 +572,7 @@ function NewUserDialog({ onClose }: Readonly<{ onClose: () => void }>) {
   return (
     <Modal onClose={onClose} className="w-full max-w-md bg-surface rounded-lg ring-1 ring-border shadow-2xl">
       <div className="p-4 border-b border-border">
-        <h3 className="text-sm font-semibold">New user</h3>
+        <h3 className="text-sm font-medium">New user</h3>
       </div>
       <form className="p-4 space-y-3" onSubmit={(e) => { e.preventDefault(); create.mutate(); }}>
         <Input label="Username" value={username} onChange={setUsername} required />
@@ -629,7 +629,7 @@ function SwitchToLocalDialog({ user, onClose }: Readonly<{ user: UserRow; onClos
   return (
     <Modal onClose={onClose} className="w-full max-w-md bg-surface rounded-lg ring-1 ring-border shadow-2xl">
       <div className="p-4 border-b border-border">
-        <h3 className="text-sm font-semibold">Switch to local — {user.username}</h3>
+        <h3 className="text-sm font-medium">Switch to local — {user.username}</h3>
       </div>
       <form className="p-4 space-y-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
         <div>
@@ -683,7 +683,7 @@ function LdapMappings({ groups }: Readonly<{ groups: Group[] }>) {
   return (
     <Card className="overflow-hidden">
       <div className="px-4 py-3 border-b border-border space-y-2">
-        <h3 className="text-sm font-semibold">LDAP group mappings</h3>
+        <h3 className="text-sm font-medium">LDAP group mappings</h3>
         <form className="flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); if (dn.trim() && groupId) add.mutate(); }}>
           <input
             aria-label="LDAP group DN"
@@ -708,7 +708,7 @@ function LdapMappings({ groups }: Readonly<{ groups: Group[] }>) {
         <p className="px-4 py-3 text-sm text-red-600">{error.message}</p>
       ) : (
         <table className="w-full text-left">
-          <thead className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider bg-surface-muted border-b border-border">
+          <thead className="text-[11px] font-medium text-muted-foreground bg-surface-muted border-b border-border">
             <tr>
               <th className="px-4 py-2 font-medium">LDAP group DN</th>
               <th className="px-4 py-2 font-medium">IAM group</th>

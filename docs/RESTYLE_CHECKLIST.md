@@ -157,7 +157,7 @@ Rule: one page per commit, deploy after each, verify live before the next.
 - File: `frontend/src/routes/_app.users.tsx`
 - [ ] Common checklist above done
 
-### [ ] Users & groups
+### [x] Users ### [ ] Users & groups groups
 - File: `frontend/src/routes/_app.users-groups.tsx`
 - Page-specific: Permission matrix and LDAP mapping stay readable
 - [ ] Common checklist above done
