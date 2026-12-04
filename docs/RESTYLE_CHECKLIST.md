@@ -131,7 +131,7 @@ Rule: one page per commit, deploy after each, verify live before the next.
 - File: `frontend/src/routes/_app.crons.tsx`
 - [ ] Common checklist above done
 
-### [ ] Discovery
+### [x] Discovery
 - File: `frontend/src/routes/_app.discovery.tsx`
 - [ ] Common checklist above done
 
