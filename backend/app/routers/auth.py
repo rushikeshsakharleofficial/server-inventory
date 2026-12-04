@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 from typing import Annotated
-from fastapi import APIRouter, Depends, HTTPException, status, Form, Request
+from fastapi import APIRouter, Depends, HTTPException, status, Form, Request, Response
 from ..limiter import limiter
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import func, text
@@ -9,7 +9,7 @@ from .. import ldap_auth, models, schemas
 from ..database import get_db
 from ..event_log_utils import add_event_log
 from ..auth import (
-    verify_password, hash_password, create_access_token,
+    verify_password, hash_password, create_access_token, set_session_cookie, clear_session_cookie,
     get_current_user, require_perm, create_mfa_challenge_token, validate_password,
 )
 
@@ -36,6 +36,8 @@ def setup_status(
     responses={409: {"description": "Initial setup is already complete"}},
 )
 def bootstrap_admin(
+    request: Request,
+    response: Response,
     payload: schemas.InitialSetupRequest,
     db: Annotated[Session, Depends(get_db)],
 ) -> schemas.LoginResponse:
@@ -66,6 +68,7 @@ def bootstrap_admin(
     db.commit()
 
     token = create_access_token({"sub": db_user.username, "role": db_user.role})
+    set_session_cookie(request, response, token)
     return schemas.LoginResponse(
         access_token=token,
         token_type="bearer",
@@ -159,6 +162,7 @@ def _user_response(db: Session, user: models.User) -> schemas.UserResponse:
 @limiter.limit("10/minute")
 def login(
     request: Request,
+    response: Response,
     form: Annotated[OAuth2PasswordRequestForm, Depends()],
     remember_me: Annotated[bool | None, Form()] = False,
     db: Annotated[Session, Depends(get_db)] = None,
@@ -187,6 +191,7 @@ def login(
         message=f"remember_me={bool(remember_me)}",
     )
     db.commit()
+    set_session_cookie(request, response, token, remember=bool(remember_me))
     return schemas.LoginResponse(
         access_token=token,
         token_type="bearer",
@@ -194,6 +199,11 @@ def login(
         username=user.username,
         full_name=user.full_name,
     )
+
+
+@router.post("/api/auth/logout", status_code=204)
+def logout(response: Response) -> None:
+    clear_session_cookie(response)
 
 
 @router.get("/api/auth/me", response_model=schemas.UserResponse)

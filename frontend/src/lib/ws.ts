@@ -69,7 +69,7 @@ export function useAppWebSocket() {
       ws.onopen = () => {
         _wsListener?.(true); // Fix 5
         delayRef.current = RECONNECT_DELAY_MS;
-        ws.send(JSON.stringify({ type: "auth", token })); // Fix 1
+        // Auth: the HttpOnly session cookie is sent with the handshake.
         qc.invalidateQueries({ queryKey: ["syncLogs"] });
         qc.invalidateQueries({ queryKey: ["stats"] });
       };

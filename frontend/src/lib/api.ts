@@ -24,7 +24,6 @@ function resolveApiBase(): string {
 
 export const API_BASE = resolveApiBase();
 
-const TOKEN_KEY = "sic.token";
 const USER_KEY = "sic.user";
 
 export interface StoredUser {
@@ -33,12 +32,15 @@ export interface StoredUser {
   role: string;
 }
 
+// The JWT lives in an HttpOnly cookie the browser sends itself; JS never sees it.
+// This only tracks "a session probably exists" (the non-secret profile) for route guards.
+if (globalThis.window !== undefined) localStorage.removeItem("sic.token");
+
 export const tokenStore = {
-  get: () =>
-    globalThis.window === undefined ? null : localStorage.getItem(TOKEN_KEY),
-  set: (t: string) => localStorage.setItem(TOKEN_KEY, t),
+  get: (): string | null =>
+    globalThis.window === undefined || !localStorage.getItem(USER_KEY) ? null : "session",
   clear: () => {
-    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem("sic.token"); // legacy: tokens used to be stored here
     localStorage.removeItem(USER_KEY);
   },
 };
@@ -76,13 +78,13 @@ function buildUrl(path: string, query?: Record<string, unknown>): string {
 }
 
 function buildHeaders(headers: HeadersInit | undefined, hasJson: boolean): Record<string, string> {
-  const token = tokenStore.get();
   const h: Record<string, string> = {
+    // Custom header: the backend requires it on cookie-authenticated writes (CSRF defence).
+    "X-Requested-With": "sic",
     Accept: "application/json",
     ...(headers as Record<string, string> | undefined),
   };
   if (hasJson) h["Content-Type"] = "application/json";
-  if (token) h["Authorization"] = `Bearer ${token}`;
   return h;
 }
 
@@ -122,6 +124,7 @@ export async function api<T = unknown>(
 
   const res = await fetch(url, {
     ...rest,
+    credentials: "include",
     headers: h,
     body:
       json === undefined

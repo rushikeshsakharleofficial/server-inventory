@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { AlertCircle, KeyRound, ShieldCheck, User, UserCog } from "lucide-react";
+import { AlertCircle, KeyRound, Server, User, UserCog } from "lucide-react";
 import { Toaster } from "@/components/ui/sonner";
 import { api, tokenStore, userStore, type LoginResponse } from "@/lib/api";
 import { toast } from "sonner";
@@ -66,8 +66,6 @@ function SetupPage() {
           password,
         },
       });
-      if (!res.access_token) throw new Error("Setup completed but no token was returned");
-      tokenStore.set(res.access_token);
       userStore.set({
         username: res.username ?? username,
         full_name: res.full_name,
@@ -86,61 +84,31 @@ function SetupPage() {
   if (checking) {
     statusMessage = "Checking setup status…";
   } else if (!ready) {
-    statusMessage = "Setup is not available for this instance.";
+    statusMessage = "Setup is not available for this instance";
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 relative overflow-hidden" style={{ background: "#f8fafc" }}>
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div style={{
-          position: "absolute", inset: 0, opacity: 0.28,
-          backgroundImage: "linear-gradient(rgba(15,23,42,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,0.04) 1px, transparent 1px)",
-          backgroundSize: "28px 28px",
-        }} />
-        <div style={{
-          position: "absolute", top: "-12%", right: "-10%",
-          width: "45vw", height: "45vw", maxWidth: 560, maxHeight: 560,
-          borderRadius: "50%",
-          background: "radial-gradient(circle, rgba(14,165,233,0.10) 0%, transparent 70%)",
-        }} />
-        <div style={{
-          position: "absolute", bottom: "-18%", left: "-10%",
-          width: "40vw", height: "40vw", maxWidth: 520, maxHeight: 520,
-          borderRadius: "50%",
-          background: "radial-gradient(circle, rgba(16,185,129,0.10) 0%, transparent 70%)",
-        }} />
-      </div>
-
-      <div className="w-full relative z-10" style={{ maxWidth: 460 }}>
+    <div className="min-h-screen flex items-center justify-center bg-background px-4">
+      <div className="w-full max-w-md">
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-zinc-900 shadow-lg">
-            <ShieldCheck className="h-7 w-7 text-cyan-300" />
+          <div className="mx-auto mb-4 flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+            <Server className="size-5" />
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-gray-900">Initial administrator setup</h1>
-          <p className="mt-2 text-sm text-gray-500">
-            Create the first operator account for this instance.
+          <h1 className="text-2xl font-semibold text-foreground">Initial administrator setup</h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Create the first operator account for this instance
           </p>
         </div>
 
-        <div style={{
-          background: "#ffffff",
-          border: "1px solid #e5e7eb",
-          borderRadius: 18,
-          boxShadow: "0 24px 60px rgba(15,23,42,0.08), 0 4px 16px rgba(15,23,42,0.05)",
-          padding: "28px 32px 32px",
-        }}>
+        <div className="rounded-xl border border-border bg-surface p-8">
           {statusMessage ? (
-            <div className="text-sm text-gray-500">{statusMessage}</div>
+            <div className="text-sm text-muted-foreground">{statusMessage}</div>
           ) : (
             <form onSubmit={onSubmit} className="space-y-4">
               {error && (
-                <div style={{
-                  display: "flex", alignItems: "flex-start", gap: 10,
-                  background: "#fef2f2", border: "1px solid #fecaca",
-                  borderRadius: 10, padding: "10px 12px",
-                }}>
-                  <AlertCircle style={{ width: 15, height: 15, color: "#dc2626", flexShrink: 0, marginTop: 1 }} />
-                  <span style={{ fontSize: 12, color: "#991b1b", lineHeight: 1.5 }}>{error}</span>
+                <div className="flex items-start gap-2.5 rounded-lg bg-destructive/10 px-3 py-2.5 text-destructive">
+                  <AlertCircle className="mt-px size-4 shrink-0" />
+                  <span className="text-xs leading-normal">{error}</span>
                 </div>
               )}
 
@@ -179,14 +147,9 @@ function SetupPage() {
                 autoComplete="new-password"
               />
 
-              <div style={{
-                border: "1px solid #dbeafe",
-                background: "#f8fbff",
-                borderRadius: 12,
-                padding: "12px 14px",
-              }}>
-                <div className="text-[11px] font-semibold uppercase tracking-[0.14em] text-sky-700">Password policy</div>
-                <div className="mt-1 text-xs leading-5 text-slate-600">
+              <div className="rounded-lg border border-border bg-muted px-3.5 py-3">
+                <div className="text-xs font-medium text-foreground">Password policy</div>
+                <div className="mt-1 text-xs leading-5 text-muted-foreground">
                   Use at least 10 characters. Avoid common passwords like admin, password, or Admin@1234.
                 </div>
               </div>
@@ -194,7 +157,7 @@ function SetupPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-zinc-900 px-4 text-sm font-medium text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60"
+                className="inline-flex h-11 w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {loading ? "Creating admin…" : "Create administrator"}
               </button>
@@ -226,11 +189,11 @@ function Field({
 }>) {
   return (
     <div>
-      <label style={{ display: "block", fontSize: 10, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "#6b7280", marginBottom: 6 }}>
+      <label className="mb-1.5 block text-xs font-medium text-muted-foreground">
         {label}
       </label>
-      <div style={{ position: "relative" }}>
-        <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "#9ca3af", pointerEvents: "none" }}>
+      <div className="relative">
+        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
           {icon}
         </span>
         <input
@@ -239,14 +202,7 @@ function Field({
           onChange={(e) => onChange(e.target.value)}
           autoComplete={autoComplete}
           required={required}
-          style={{
-            width: "100%", height: 44, paddingLeft: 38, paddingRight: 12,
-            fontSize: 13, background: "#fff", color: "#111827",
-            border: "1px solid #d1d5db", borderRadius: 10, outline: "none",
-            boxSizing: "border-box",
-          }}
-          onFocus={(e) => { e.target.style.borderColor = "#0891b2"; e.target.style.boxShadow = "0 0 0 3px rgba(8,145,178,0.12)"; }}
-          onBlur={(e) => { e.target.style.borderColor = "#d1d5db"; e.target.style.boxShadow = "none"; }}
+          className="h-11 w-full rounded-lg border border-border bg-surface pl-10 pr-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
       </div>
     </div>

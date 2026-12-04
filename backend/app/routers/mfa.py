@@ -1,11 +1,11 @@
 import pyotp
 from typing import Annotated
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy.orm import Session
 from .. import models, schemas
 from ..database import get_db
 from ..limiter import limiter
-from ..auth import get_current_user, create_access_token, verify_mfa_challenge_token
+from ..auth import get_current_user, create_access_token, verify_mfa_challenge_token, set_session_cookie
 from ..crypto import encrypt_str, decrypt_str
 
 router = APIRouter(prefix="/api/auth/mfa", tags=["mfa"])
@@ -99,6 +99,7 @@ def mfa_disable(
 @limiter.limit("5/minute")
 def mfa_verify(
     request: Request,
+    response: Response,
     payload: schemas.MfaVerifyRequest,
     db: Annotated[Session, Depends(get_db)],
 ) -> schemas.LoginResponse:
@@ -115,6 +116,7 @@ def mfa_verify(
     if not totp.verify(payload.code, valid_window=1):
         raise HTTPException(status_code=400, detail=INVALID_TOTP_CODE)
     token = create_access_token({"sub": user.username, "role": user.role})
+    set_session_cookie(request, response, token)
     return schemas.LoginResponse(
         access_token=token,
         token_type="bearer",

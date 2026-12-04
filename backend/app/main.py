@@ -5,7 +5,8 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from jose import jwt, JWTError
+import jwt
+from jwt import PyJWTError as JWTError
 from sqlalchemy import text
 from .database import engine, Base, SessionLocal
 from .routers import servers, credentials, sync
@@ -31,7 +32,7 @@ from .routers.public_api import router as public_api_router
 from .routers.ldap import router as ldap_router
 from .ws_manager import manager
 from . import models, scheduler as sched_module
-from .auth import SECRET_KEY
+from .auth import SECRET_KEY, SESSION_COOKIE
 from .config import _is_production
 from .database import DATABASE_URL
 
@@ -248,6 +249,10 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        # API serves JSON/images only; lock down anything that renders by accident.
+        response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+        if request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https":
+            response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         return response
 
 app.add_middleware(SecurityHeadersMiddleware)
@@ -534,7 +539,8 @@ async def websocket_endpoint(ws: WebSocket) -> None:
         return
     await ws.accept()
 
-    token = await _ws_receive_token_from_first_message(ws)
+    # Browser sessions arrive as the HttpOnly cookie; non-browser clients may still send a first-message token.
+    token = ws.cookies.get(SESSION_COOKIE) or await _ws_receive_token_from_first_message(ws)
     if token is None:
         await ws.close(code=4001)
         return
