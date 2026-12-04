@@ -95,7 +95,7 @@ Rule: one page per commit, deploy after each, verify live before the next.
 - File: `frontend/src/routes/_app.object-storages.tsx`
 - [ ] Common checklist above done
 
-### [ ] Kubernetes
+### [x] Kubernetes
 - File: `frontend/src/routes/_app.kubernetes.tsx`
 - [ ] Common checklist above done
 

@@ -139,7 +139,7 @@ function KubernetesPage() {
         onPageSizeChange={setPageSize}
         isLoading={isLoading}
         error={error ? (error as Error).message : null}
-        empty={<EmptyState title="No clusters match" description="Adjust filters or run a sync." />}
+        empty={<EmptyState title="No clusters match" description="Adjust filters or run a sync" />}
       />
     </div>
   );
