@@ -80,7 +80,7 @@ function StatsPage() {
         <p className="text-sm text-muted-foreground">Loading history…</p>
       )}
       {isError && (
-        <p className="text-sm text-red-600">Failed to load history.</p>
+        <p className="text-sm text-destructive">Failed to load history.</p>
       )}
 
       {isEmpty && (

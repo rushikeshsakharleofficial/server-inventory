@@ -172,8 +172,8 @@ const STATUS_STYLES: Record<string, string> = {
   off: "bg-zinc-100 text-zinc-600",
   inactive: "bg-zinc-100 text-zinc-600",
   unknown: "bg-zinc-100 text-zinc-600",
-  failed: "bg-red-50 text-red-700",
-  error: "bg-red-50 text-red-700",
+  failed: "bg-destructive/10 text-destructive",
+  error: "bg-destructive/10 text-destructive",
 };
 const DOT_STYLES: Record<string, string> = {
   running: "bg-emerald-500",
@@ -192,8 +192,8 @@ const DOT_STYLES: Record<string, string> = {
   off: "bg-zinc-400",
   inactive: "bg-zinc-400",
   unknown: "bg-zinc-400",
-  failed: "bg-red-500",
-  error: "bg-red-500",
+  failed: "bg-destructive",
+  error: "bg-destructive",
 };
 
 export function StatusPill({ status }: Readonly<{ status: string }>) {

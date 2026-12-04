@@ -132,7 +132,7 @@ function PolicyEditPage() {
   if (Number.isNaN(groupId) || (!groupsLoading && !group)) {
     return (
       <div className="p-6">
-        <p className="text-sm text-red-500">Group not found.</p>
+        <p className="text-sm text-destructive">Group not found.</p>
         <button onClick={() => navigate({ to: "/policies" })} className="mt-3 text-sm text-primary underline">
           Back to policies
         </button>

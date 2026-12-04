@@ -266,7 +266,7 @@ function MfaCard() {
           )}
           {enabled && step === "idle" && (
             <button onClick={() => { setStep("disable"); setCode(""); }}
-              className="px-3 py-1.5 text-sm border border-red-300 text-red-600 rounded-md hover:bg-red-50">
+              className="px-3 py-1.5 text-sm border border-destructive/30 text-destructive rounded-md hover:bg-destructive/10">
               Disable MFA
             </button>
           )}
@@ -295,12 +295,12 @@ function MfaCard() {
         )}
 
         {step === "disable" && (
-          <div className="space-y-3 border border-red-200 rounded-md p-4 bg-red-50/30">
+          <div className="space-y-3 border border-destructive/30 rounded-md p-4 bg-destructive/5">
             <p className="text-xs text-muted-foreground">Enter your current 6-digit code to disable MFA.</p>
             <input className={inp} placeholder="6-digit code" maxLength={6} value={code} onChange={e => setCode(e.target.value)} />
             <div className="flex gap-2">
               <button onClick={() => disable.mutate()} disabled={code.length < 6 || disable.isPending}
-                className="px-3 py-1.5 text-sm bg-red-600 text-white rounded-md disabled:opacity-50">
+                className="px-3 py-1.5 text-sm bg-destructive text-white rounded-md disabled:opacity-50">
                 {disable.isPending ? "Disabling…" : "Disable MFA"}
               </button>
               <button onClick={() => setStep("idle")} className="px-3 py-1.5 text-sm border border-border rounded-md hover:bg-muted">Cancel</button>
@@ -347,8 +347,8 @@ function ChangePasswordCard() {
         <div>
           <label htmlFor="confirm-password" className="text-xs text-muted-foreground font-medium block mb-1">Confirm new password</label>
           <input id="confirm-password" type="password" className={inp} value={confirm} onChange={e => setConfirm(e.target.value)} />
-          {confirm && next !== confirm && <p className="text-xs text-red-500 mt-1">Passwords don't match</p>}
-          {next && next.length < 8 && <p className="text-xs text-red-500 mt-1">Min 8 characters</p>}
+          {confirm && next !== confirm && <p className="text-xs text-destructive mt-1">Passwords don't match</p>}
+          {next && next.length < 8 && <p className="text-xs text-destructive mt-1">Min 8 characters</p>}
         </div>
         <button onClick={() => change.mutate()} disabled={!valid || change.isPending}
           className="px-3 py-1.5 text-sm bg-primary text-primary-foreground rounded-md disabled:opacity-50">
@@ -448,7 +448,7 @@ function LdapCard() {
       <div className="px-3 py-2 border-b border-border bg-surface-muted">
         <h3 className="text-sm font-medium">LDAP</h3>
       </div>
-      {config.error && <p role="alert" className="p-3 text-xs text-red-500">{config.error.message}</p>}
+      {config.error && <p role="alert" className="p-3 text-xs text-destructive">{config.error.message}</p>}
       {draft && (
         <div className="p-3 space-y-3">
           <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); save.mutate(draft); }}>
@@ -521,7 +521,7 @@ function LdapCard() {
             </form>
             {testLogin.data && (
               <div role="status" className="text-xs space-y-1 break-all">
-                <p className={testLogin.data.ok ? "text-emerald-700" : "text-red-500"}>{testLogin.data.message}</p>
+                <p className={testLogin.data.ok ? "text-emerald-700" : "text-destructive"}>{testLogin.data.message}</p>
                 {testLogin.data.ok && (
                   <>
                     <p className="font-medium">Group DNs</p>

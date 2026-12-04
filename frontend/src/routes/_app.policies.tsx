@@ -50,7 +50,7 @@ function PoliciesPage() {
         <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search groups or users…"
           className="w-full pl-8 pr-8 py-1.5 text-sm bg-background border border-border rounded-md focus:outline-none focus:ring-1 focus:ring-ring" />
-        {q && <button onClick={() => setQ("")} className="absolute right-2 top-1/2 -translate-y-1/2 hover:text-red-500"><X className="size-3.5" /></button>}
+        {q && <button onClick={() => setQ("")} className="absolute right-2 top-1/2 -translate-y-1/2 hover:text-destructive"><X className="size-3.5" /></button>}
       </div>
 
       {/* Groups grid */}
@@ -220,7 +220,7 @@ function UserCard({ user, catalog }: Readonly<{ user: UserRow; catalog?: Permiss
   const features = Object.keys(merged).filter(f => merged[f].length > 0);
 
   const ROLE_COLOR: Record<string, string> = {
-    admin: "bg-red-50 text-red-700 border-red-200",
+    admin: "bg-destructive/10 text-destructive border-destructive/30",
     write: "bg-amber-50 text-amber-700 border-amber-200",
     read:  "bg-zinc-100 text-zinc-600 border-zinc-200",
   };

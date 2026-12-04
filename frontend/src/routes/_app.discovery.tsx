@@ -271,7 +271,7 @@ function DiscoveryPage() {
           <button onClick={() => setEditing(n)} className="icon-btn" title="Edit"><Pencil className="size-3.5" /></button>
           <button
             onClick={async () => { if (await confirmAsync(`Delete network ${n.name}?`)) deleteNetwork.mutate(n.id); }}
-            className="icon-btn hover:text-red-600 hover:bg-red-50" title="Delete"
+            className="icon-btn hover:text-destructive hover:bg-destructive/10" title="Delete"
           ><Trash2 className="size-3.5" /></button>
         </div>
       ),
@@ -316,7 +316,7 @@ function DiscoveryPage() {
             <button
               onClick={() => stopJob.mutate(j.id)}
               disabled={stopJob.isPending}
-              className="icon-btn disabled:opacity-40 hover:text-red-600 hover:bg-red-50" title="Stop"
+              className="icon-btn disabled:opacity-40 hover:text-destructive hover:bg-destructive/10" title="Stop"
             ><Square className="size-3.5" /></button>
           )}
         </div>
@@ -378,7 +378,7 @@ function DiscoveryPage() {
       key: "error",
       header: "Error",
       className: "text-xs max-w-xs truncate",
-      render: (r) => (r.error_message ? <span className="text-red-600">{r.error_message}</span> : "—"),
+      render: (r) => (r.error_message ? <span className="text-destructive">{r.error_message}</span> : "—"),
     },
   ];
 

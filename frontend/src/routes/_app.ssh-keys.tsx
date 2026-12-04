@@ -95,7 +95,7 @@ function SshPage() {
           </button>
           <button
             onClick={async () => (await confirmAsync(`Delete ${c.name}?`)) && del.mutate(c.id)}
-            className="p-1.5 hover:bg-muted rounded-md text-red-600"
+            className="p-1.5 hover:bg-muted rounded-md text-destructive"
           >
             <Trash2 className="size-3.5" />
           </button>

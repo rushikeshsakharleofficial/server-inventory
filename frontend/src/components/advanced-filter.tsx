@@ -262,7 +262,7 @@ function SingleSelectDropdown({
               e.stopPropagation();
               onChange("");
             }}
-            className="ml-0.5 hover:text-red-500"
+            className="ml-0.5 hover:text-destructive"
           >
             <X className="size-3" />
           </button>
@@ -365,7 +365,7 @@ function FilterChips({
           <button
             type="button"
             onClick={() => remove(key, value)}
-            className="ml-0.5 hover:text-red-500 transition-colors"
+            className="ml-0.5 hover:text-destructive transition-colors"
           >
             <X className="size-2.5" />
           </button>
@@ -450,7 +450,7 @@ export function AdvancedFilter({
             <button
               type="button"
               onClick={() => setFilter(f.key, "")}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 hover:text-red-500"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 hover:text-destructive"
             >
               <X className="size-3" />
             </button>
@@ -483,7 +483,7 @@ export function AdvancedFilter({
             <button
               type="button"
               onClick={() => setQ("")}
-              className="absolute right-2 top-1/2 -translate-y-1/2 hover:text-red-500"
+              className="absolute right-2 top-1/2 -translate-y-1/2 hover:text-destructive"
             >
               <X className="size-3.5" />
             </button>

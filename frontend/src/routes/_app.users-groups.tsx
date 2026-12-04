@@ -422,7 +422,7 @@ function UsersGroupsPage() {
                         <button onClick={() => toggleUser.mutate(u.id)} className="p-1.5 hover:bg-muted rounded-md" title="Toggle active">
                           <Power className="size-3.5" />
                         </button>
-                        <button onClick={async () => { if (await confirmAsync(`Delete ${u.username}?`)) delUser.mutate(u.id); }} className="p-1.5 hover:bg-muted rounded-md text-red-600" title="Delete">
+                        <button onClick={async () => { if (await confirmAsync(`Delete ${u.username}?`)) delUser.mutate(u.id); }} className="p-1.5 hover:bg-muted rounded-md text-destructive" title="Delete">
                           <Trash2 className="size-3.5" />
                         </button>
                       </div>
@@ -462,7 +462,7 @@ function UsersGroupsPage() {
                       </button>
                       <button
                         onClick={async () => (await confirmAsync(`Delete group "${g.name}"?`)) && delGroup.mutate(g.id)}
-                        className="p-1.5 hover:bg-muted rounded-md text-red-600"
+                        className="p-1.5 hover:bg-muted rounded-md text-destructive"
                         title="Delete"
                       >
                         <Trash2 className="size-3.5" />
@@ -705,7 +705,7 @@ function LdapMappings({ groups }: Readonly<{ groups: Group[] }>) {
         </form>
       </div>
       {error ? (
-        <p className="px-4 py-3 text-sm text-red-600">{error.message}</p>
+        <p className="px-4 py-3 text-sm text-destructive">{error.message}</p>
       ) : (
         <table className="w-full text-left">
           <thead className="text-[11px] font-medium text-muted-foreground bg-surface-muted border-b border-border">
@@ -723,7 +723,7 @@ function LdapMappings({ groups }: Readonly<{ groups: Group[] }>) {
                 <td className="px-4 py-2.5 text-right">
                   <button
                     onClick={async () => (await confirmAsync(`Delete mapping to "${m.group_name}"?`)) && del.mutate(m.id)}
-                    className="p-1.5 hover:bg-muted rounded-md text-red-600"
+                    className="p-1.5 hover:bg-muted rounded-md text-destructive"
                     title="Delete"
                   >
                     <Trash2 className="size-3.5" />

@@ -1,9 +1,18 @@
-import { QueryClient } from "@tanstack/react-query";
+import { QueryCache, QueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { ApiError } from "@/lib/api";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 
 export const getRouter = () => {
   const queryClient = new QueryClient({
+    // Pages render an empty state on failure; without this a 500 looks like "0 results".
+    queryCache: new QueryCache({
+      onError: (error, query) => {
+        if (error instanceof ApiError && error.status === 401) return; // login redirect handles it
+        toast.error(error.message || "Request failed", { id: JSON.stringify(query.queryKey) });
+      },
+    }),
     defaultOptions: {
       queries: {
         // Default staleTime is 0 — every route navigation and window focus

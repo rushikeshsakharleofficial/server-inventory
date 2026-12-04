@@ -167,7 +167,7 @@ function SshSyncDialog({ serverId, lastCredentialId, onClose, onDone }: Readonly
           </div>
         )}
         {error && !trusted && (
-          <div className={`text-xs rounded p-2 space-y-2 ${hostKeyErr ? "text-amber-700 bg-amber-50 border border-amber-200" : "text-red-600 bg-red-50 border border-red-200"}`}>
+          <div className={`text-xs rounded p-2 space-y-2 ${hostKeyErr ? "text-amber-700 bg-amber-50 border border-amber-200" : "text-destructive bg-destructive/10 border border-destructive/30"}`}>
             <p>{error}</p>
             {hostKeyErr && (
               <button
@@ -462,7 +462,7 @@ function ServerDetailPage() {
   });
 
   if (isLoading) return <div className="p-6 text-sm text-muted-foreground">Loading…</div>;
-  if (isError || !server) return <div className="p-6 text-sm text-red-600">Failed to load server.</div>;
+  if (isError || !server) return <div className="p-6 text-sm text-destructive">Failed to load server.</div>;
 
   const sshInfo = server.ssh_info ?? {};
   const tags = server.tags ?? {};
@@ -517,7 +517,7 @@ function ServerDetailPage() {
           </button>
           <button
             onClick={async () => { if (await confirmAsync(`Delete ${server.name}?`)) del.mutate(); }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm border border-red-200 text-red-600 rounded-md hover:bg-red-50"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm border border-destructive/30 text-destructive rounded-md hover:bg-destructive/10"
           >
             <Trash2 className="size-3.5" />
           </button>

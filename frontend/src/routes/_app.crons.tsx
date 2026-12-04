@@ -499,7 +499,7 @@ function cronColumns(
           <button onClick={() => toggle.mutate(j.id)} className="icon-btn" title={j.is_active ? "Disable" : "Enable"}>
             <Power className="size-3.5" />
           </button>
-          <button onClick={() => del.mutate(j.id)} className="icon-btn hover:text-red-600 hover:bg-red-50" title="Delete">
+          <button onClick={() => del.mutate(j.id)} className="icon-btn hover:text-destructive hover:bg-destructive/10" title="Delete">
             <Trash2 className="size-3.5" />
           </button>
         </div>

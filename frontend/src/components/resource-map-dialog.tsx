@@ -21,7 +21,7 @@ export function ResourceMapDialog({ kind, id, name, onClose }: Readonly<{
 
   let body: React.ReactNode;
   if (isLoading) body = <p className="p-6 text-sm text-muted-foreground">Fetching topology…</p>;
-  else if (error) body = <p className="p-6 text-sm text-red-500">{(error as Error).message}</p>;
+  else if (error) body = <p className="p-6 text-sm text-destructive">{(error as Error).message}</p>;
   else if (!flow || !data?.edges.length) {
     body = <p className="p-6 text-sm text-muted-foreground">The provider returned no connected resources.</p>;
   } else {

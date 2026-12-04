@@ -42,7 +42,7 @@ export function UsersPanel({ store, onClose }: { store: ObjectStorage; onClose: 
         <h3 className="font-medium">Users with access to {store.name}</h3>
         <button onClick={onClose} className="text-sm text-muted-foreground">Close</button>
       </div>
-      {isError && <p className="text-sm text-red-500">Failed to load users.</p>}
+      {isError && <p className="text-sm text-destructive">Failed to load users.</p>}
       <table className="w-full text-sm">
         <thead className="text-left text-muted-foreground"><tr><th>User</th><th>Access</th><th>Quota</th><th>Used</th><th /></tr></thead>
         <tbody>
@@ -55,9 +55,9 @@ export function UsersPanel({ store, onClose }: { store: ObjectStorage; onClose: 
                 <td>{u.quota_gb != null ? `${u.quota_gb} GB` : "Unlimited"}</td>
                 <td>
                   {u.used_gb ?? 0} GB
-                  {u.quota_gb ? <div className="h-1.5 w-24 bg-muted rounded"><div className={`h-full rounded ${pct >= 90 ? "bg-red-500" : "bg-primary"}`} style={{ width: `${pct}%` }} /></div> : null}
+                  {u.quota_gb ? <div className="h-1.5 w-24 bg-muted rounded"><div className={`h-full rounded ${pct >= 90 ? "bg-destructive" : "bg-primary"}`} style={{ width: `${pct}%` }} /></div> : null}
                 </td>
-                <td className="text-right"><button className="text-red-500 disabled:opacity-60" disabled={!ready} onClick={() => save.mutate(users.filter((x) => x.username !== u.username))}>Remove</button></td>
+                <td className="text-right"><button className="text-destructive disabled:opacity-60" disabled={!ready} onClick={() => save.mutate(users.filter((x) => x.username !== u.username))}>Remove</button></td>
               </tr>
             );
           })}

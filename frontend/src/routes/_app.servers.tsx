@@ -451,7 +451,7 @@ function ServersPage() {
           ><RefreshCw className={`size-3.5 ${sshSync.isPending ? "animate-spin" : ""}`} /></button>
           <button
             onClick={async e => { e.stopPropagation(); if (await confirmAsync(`Delete ${s.name}?`)) del.mutate(s.id); }}
-            className="icon-btn hover:text-red-600 hover:bg-red-50" title="Delete"
+            className="icon-btn hover:text-destructive hover:bg-destructive/10" title="Delete"
           ><Trash2 className="size-3.5" /></button>
         </div>
       ),

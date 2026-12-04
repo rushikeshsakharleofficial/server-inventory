@@ -64,7 +64,7 @@ function SyncPage() {
     {
       key: "error",
       header: "Error",
-      className: "text-xs text-red-600 max-w-xs truncate",
+      className: "text-xs text-destructive max-w-xs truncate",
       render: (l) => l.error_message ?? "",
     },
   ];
