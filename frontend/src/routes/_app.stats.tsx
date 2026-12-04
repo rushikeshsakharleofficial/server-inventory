@@ -69,7 +69,7 @@ function StatsPage() {
       <div className="flex items-center justify-between">
         <PageHeader
           title="Stats"
-          description="Historical trend of server inventory over time."
+          description="Historical trend of server inventory over time"
         />
         <div className="w-40">
           <CustomSelect value={days} onChange={setDays} options={RANGE_OPTIONS} />
@@ -97,7 +97,7 @@ function StatsPage() {
           {/* Total instances over time */}
           <Card className="overflow-hidden">
             <div className="px-4 py-3 border-b border-border bg-surface-muted">
-              <h3 className="text-sm font-semibold">Total instances</h3>
+              <h3 className="text-sm font-medium">Total instances</h3>
             </div>
             <div className="p-4 h-56">
               <ResponsiveContainer width="100%" height="100%">
@@ -106,7 +106,7 @@ function StatsPage() {
                   <XAxis dataKey="date" tick={{ fontSize: 11 }} axisLine={false} tickLine={false} />
                   <YAxis allowDecimals={false} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} width={32} />
                   <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, border: "1px solid var(--color-border)" }} />
-                  <Area type="monotone" dataKey="total" name="Total" stroke="#6366f1" fill="#6366f1" fillOpacity={0.12} strokeWidth={2.5} dot={false} />
+                  <Area type="monotone" dataKey="total" name="Total" stroke="var(--color-accent)" fill="var(--color-accent)" fillOpacity={0.12} strokeWidth={2.5} dot={false} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -115,7 +115,7 @@ function StatsPage() {
           {/* Running vs Stopped */}
           <Card className="overflow-hidden">
             <div className="px-4 py-3 border-b border-border bg-surface-muted">
-              <h3 className="text-sm font-semibold">Running vs stopped</h3>
+              <h3 className="text-sm font-medium">Running vs stopped</h3>
             </div>
             <div className="p-4 h-56">
               <ResponsiveContainer width="100%" height="100%">
@@ -125,8 +125,8 @@ function StatsPage() {
                   <YAxis allowDecimals={false} tick={{ fontSize: 11 }} axisLine={false} tickLine={false} width={32} />
                   <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, border: "1px solid var(--color-border)" }} />
                   <Legend wrapperStyle={{ fontSize: 12, paddingTop: 8 }} />
-                  <Line type="monotone" dataKey="running" name="Running" stroke="#22c55e" strokeWidth={2.5} dot={false} />
-                  <Line type="monotone" dataKey="stopped" name="Stopped" stroke="#71717a" strokeWidth={2.5} dot={false} />
+                  <Line type="monotone" dataKey="running" name="Running" stroke="var(--color-success)" strokeWidth={2.5} dot={false} />
+                  <Line type="monotone" dataKey="stopped" name="Stopped" stroke="var(--color-muted-foreground)" strokeWidth={2.5} dot={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -136,7 +136,7 @@ function StatsPage() {
           {providers.length > 0 && (
             <Card className="overflow-hidden">
               <div className="px-4 py-3 border-b border-border bg-surface-muted">
-                <h3 className="text-sm font-semibold">By provider</h3>
+                <h3 className="text-sm font-medium">By provider</h3>
               </div>
               <div className="p-4 h-56">
                 <ResponsiveContainer width="100%" height="100%">

@@ -140,7 +140,7 @@ Rule: one page per commit, deploy after each, verify live before the next.
 - Page-specific: Graph canvas: touch colors and chrome only, not layout logic
 - [ ] Common checklist above done
 
-### [ ] Stats
+### [x] Stats
 - File: `frontend/src/routes/_app.stats.tsx`
 - Page-specific: Chart rules: one accent, muted grid
 - [ ] Common checklist above done
