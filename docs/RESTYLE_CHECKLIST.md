@@ -153,7 +153,7 @@ Rule: one page per commit, deploy after each, verify live before the next.
 - File: `frontend/src/routes/_app.policies.tsx and _app.policies_.$slug.tsx`
 - [ ] Common checklist above done
 
-### [ ] Users
+### [x] Users
 - File: `frontend/src/routes/_app.users.tsx`
 - [ ] Common checklist above done
 
