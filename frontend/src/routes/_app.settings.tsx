@@ -59,13 +59,13 @@ function SettingsPage() {
 
   return (
     <div className="p-6 space-y-4">
-      <PageHeader title="Settings" description="Application preferences and defaults." />
+      <PageHeader title="Settings" description="Application preferences and defaults" />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
         <div className="lg:col-span-2 space-y-4">
           <Card className="overflow-hidden">
             <div className="px-3 py-2 border-b border-border bg-surface-muted">
-              <h3 className="text-sm font-semibold">Application</h3>
+              <h3 className="text-sm font-medium">Application</h3>
             </div>
             <div className="p-3 space-y-3">
               {genericEntries.map(([k, v]) => (
@@ -167,7 +167,7 @@ function BrandingSlot({ slot, label, hint }: Readonly<{ slot: "logo" | "favicon"
         {exists ? (
           <img src={brandingUrl(slot, version)} alt={label} className="max-w-full max-h-full object-contain" />
         ) : (
-          <span className="text-[10px] text-muted-foreground">Default</span>
+          <span className="text-[11px] text-muted-foreground">Default</span>
         )}
       </div>
       <div className="flex-1 min-w-0">
@@ -210,7 +210,7 @@ function BrandingCard() {
   return (
     <Card className="overflow-hidden">
       <div className="px-3 py-2 border-b border-border bg-surface-muted">
-        <h3 className="text-sm font-semibold">Branding</h3>
+        <h3 className="text-sm font-medium">Branding</h3>
       </div>
       <div className="p-3 space-y-3">
         <BrandingSlot slot="logo" label="Logo" hint="Shown in the sidebar. PNG, JPG, WEBP, or animated GIF." />
@@ -245,12 +245,12 @@ function MfaCard() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const inp = "w-full px-3 py-1.5 text-sm border border-border rounded-md bg-background font-mono tracking-widest focus:outline-none focus:ring-1 focus:ring-ring";
+  const inp = "w-full px-3 py-1.5 text-sm border border-border rounded-md bg-background font-mono focus:outline-none focus:ring-1 focus:ring-ring";
 
   return (
     <Card className="overflow-hidden">
       <div className="px-3 py-2 border-b border-border bg-surface-muted">
-        <h3 className="text-sm font-semibold">Two-factor authentication</h3>
+        <h3 className="text-sm font-medium">Two-factor authentication</h3>
       </div>
       <div className="p-3 space-y-3">
         <div className="flex flex-col gap-2">
@@ -333,7 +333,7 @@ function ChangePasswordCard() {
   return (
     <Card className="overflow-hidden">
       <div className="px-3 py-2 border-b border-border bg-surface-muted">
-        <h3 className="text-sm font-semibold">Change password</h3>
+        <h3 className="text-sm font-medium">Change password</h3>
       </div>
       <div className="p-3 space-y-3 max-w-sm">
         <div>
@@ -446,7 +446,7 @@ function LdapCard() {
   return (
     <Card className="overflow-hidden">
       <div className="px-3 py-2 border-b border-border bg-surface-muted">
-        <h3 className="text-sm font-semibold">LDAP</h3>
+        <h3 className="text-sm font-medium">LDAP</h3>
       </div>
       {config.error && <p role="alert" className="p-3 text-xs text-red-500">{config.error.message}</p>}
       {draft && (

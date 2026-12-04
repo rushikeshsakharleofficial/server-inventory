@@ -167,7 +167,7 @@ Rule: one page per commit, deploy after each, verify live before the next.
 - Page-specific: One-time token reveal behavior unchanged
 - [ ] Common checklist above done
 
-### [ ] Settings
+### [x] Settings
 - File: `frontend/src/routes/_app.settings.tsx`
 - Page-specific: Branding upload and LDAP form still work
 - [ ] Common checklist above done
