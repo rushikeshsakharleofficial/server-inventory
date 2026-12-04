@@ -117,7 +117,7 @@ Rule: one page per commit, deploy after each, verify live before the next.
 - Page-specific: Never show secret values; keep masking
 - [ ] Common checklist above done
 
-### [ ] SSH keys
+### [x] SSH keys
 - File: `frontend/src/routes/_app.ssh-keys.tsx`
 - Page-specific: Never show private key content
 - [ ] Common checklist above done

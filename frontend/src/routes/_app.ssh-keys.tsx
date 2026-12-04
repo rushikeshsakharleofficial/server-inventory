@@ -108,7 +108,7 @@ function SshPage() {
     <div className="p-6 space-y-4">
       <PageHeader
         title="SSH credentials"
-        description="Used to fetch live IPs and OS info from your servers."
+        description="Used to fetch live IPs and OS info from your servers"
         actions={
           <button
             onClick={() => setOpen(true)}
@@ -137,7 +137,7 @@ function SshPage() {
         totalItems={items.length}
         isLoading={isLoading}
         error={error ? (error as Error).message : null}
-        empty={<EmptyState title="No SSH credentials match" description="Add one to enable SSH-based IP discovery." />}
+        empty={<EmptyState title="No SSH credentials match" description="Add one to enable SSH-based IP discovery" />}
       />
       {open && <SshDialog onClose={() => setOpen(false)} />}
       {editing && <SshDialog onClose={() => setEditing(null)} credential={editing} />}
@@ -213,7 +213,7 @@ function SshDialog({ onClose, credential }: Readonly<{ onClose: () => void; cred
       className="w-full max-w-md bg-surface rounded-lg ring-1 ring-border shadow-2xl flex flex-col max-h-[90vh]"
     >
       <div className="p-4 border-b border-border shrink-0">
-        <h3 className="text-sm font-semibold">{isEdit ? "Edit SSH credential" : "New SSH credential"}</h3>
+        <h3 className="text-sm font-medium">{isEdit ? "Edit SSH credential" : "New SSH credential"}</h3>
       </div>
       <form className="p-4 space-y-3 overflow-y-auto flex-1" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
         <Input label="Name" value={name} onChange={setName} required />
@@ -250,7 +250,7 @@ function SshDialog({ onClose, credential }: Readonly<{ onClose: () => void; cred
         </button>
         {showProxy && (
           <div className="border border-border rounded-md p-3 space-y-3 bg-muted/30">
-            <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">Jump host / proxy</div>
+            <div className="text-[11px] font-medium text-muted-foreground ">Jump host / proxy</div>
             <div className="grid grid-cols-2 gap-3">
               <Input label="Proxy host" value={proxyHost} onChange={setProxyHost} />
               <Input label="Proxy port" value={String(proxyPort)} onChange={(v) => setProxyPort(Number(v) || 22)} />
@@ -287,7 +287,7 @@ function SshDialog({ onClose, credential }: Readonly<{ onClose: () => void; cred
 }
 
 function Label({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">{children}</label>;
+  return <label className="text-[11px] font-medium text-muted-foreground ">{children}</label>;
 }
 function Input({ label, value, onChange, type = "text", required, placeholder }: Readonly<{ label: string; value: string; onChange: (v: string) => void; type?: string; required?: boolean; placeholder?: string }>) {
   return (
