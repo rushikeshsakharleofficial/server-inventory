@@ -99,7 +99,7 @@ Rule: one page per commit, deploy after each, verify live before the next.
 - File: `frontend/src/routes/_app.kubernetes.tsx`
 - [ ] Common checklist above done
 
-### [ ] Domains
+### [x] Domains
 - File: `frontend/src/routes/_app.domains.tsx`
 - [ ] Common checklist above done
 

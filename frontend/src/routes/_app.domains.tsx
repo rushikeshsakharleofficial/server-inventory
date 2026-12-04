@@ -228,7 +228,7 @@ function DomainsPage() {
         empty={
           <EmptyState
             title="No records match"
-            description="Adjust filters or run a sync."
+            description="Adjust filters or run a sync"
           />
         }
       />
