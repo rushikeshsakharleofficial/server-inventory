@@ -67,7 +67,7 @@ function Dashboard() {
   const data = stats.data;
   const providers = data ? Object.entries(data.by_provider) : [];
   const regions = data ? Object.entries(data.by_region).slice(0, 8) : [];
-  const providerChartData = providers.map(([name, count]) => ({ name: name.toUpperCase(), count }));
+  const providerChartData = providers.map(([name, count]) => ({ name, count }));
   const total = data?.total ?? 0;
   const running = data?.running ?? 0;
   const stopped = data?.stopped ?? 0;

@@ -75,7 +75,7 @@ export function SmartTable<T>({
           <thead className="sticky top-0 z-10 bg-surface border-b border-border">
             <tr>
               {columns.map((c) => (
-                <th key={c.key} className={`px-4 py-2.5 th-label ${c.className ?? ""}`}>
+                <th key={c.key} className={`px-3 py-2.5 th-label ${c.className ?? ""}`}>
                   {c.header}
                 </th>
               ))}
@@ -89,7 +89,7 @@ export function SmartTable<T>({
                 className={`${onRowClick ? "cursor-pointer hover:bg-muted/40 transition-colors" : ""} ${rowClassName?.(row) ?? ""}`}
               >
                 {columns.map((c) => (
-                  <td key={c.key} className={`px-4 py-2.5 ${c.className ?? ""}`}>
+                  <td key={c.key} className={`px-3 py-2.5 ${c.className ?? ""}`}>
                     {c.render(row)}
                   </td>
                 ))}

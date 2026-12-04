@@ -95,7 +95,7 @@ function SyncPage() {
         totalItems={items.length}
         isLoading={!data}
         empty={
-          <div className="px-4 py-8 text-center text-xs text-muted-foreground">No sync runs match.</div>
+          <div className="px-4 py-8 text-center text-xs text-muted-foreground">No sync runs match</div>
         }
       />
     </div>

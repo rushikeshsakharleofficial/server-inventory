@@ -293,7 +293,7 @@ function EventLogsPage() {
       render: ev => (
         <div className="flex items-center gap-1.5">
           <span className="size-4 rounded flex items-center justify-center bg-muted shrink-0">
-            <ScrollText className="size-[9px] text-muted-foreground" />
+            <ScrollText className="size-3 text-muted-foreground" />
           </span>
           <span className="text-foreground font-medium">{ev.resource ?? "—"}</span>
         </div>
@@ -483,7 +483,7 @@ function EventLogsPage() {
 
           {/* Event detail panel */}
           {selected ? (
-            <div className="flex-1 bg-surface rounded-lg border border-border overflow-hidden">
+            <div className="flex-1 bg-surface rounded-lg border border-border overflow-x-auto">
               <EventDetails
                 event={selected}
                 onClose={() => setSelected(null)}

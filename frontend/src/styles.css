@@ -206,3 +206,8 @@ input:focus-visible, textarea:focus-visible {
 .rdp-nav button {
   color: var(--color-foreground);
 }
+
+/* One icon stroke across the app (lucide defaults to 2) */
+svg.lucide {
+  stroke-width: 1.5;
+}

@@ -197,3 +197,13 @@ Checked on all 24 pages: font weight above 500, text under 11px, padding/gap val
 - [x] Shadows, animations, 16/22px radii seen on every page come from the TanStack devtools toolbar, which is dev-only and not in the production build
 - [x] Dark mode: not applicable. There is no `.dark` token block and nothing sets the class, so no dark theme exists to check
 - [x] Uppercase: only the two-letter avatar initials in the shell (kept)
+
+## Per-page before/after comparison (side-by-side sheets, 1440x900, 24 pages)
+
+Before = tag `pre-restyle-20261204-1622` plus the saved worktree patch. After = current branch. Same seeded data, same login.
+
+- [x] Viewed side by side: dashboard, stats, servers, kubernetes, server-groups, ips, discovery, sync, crons, event-logs, domains, provider-credentials, cloud-providers, ssh-keys, api-keys, users-groups, policies, users, settings, resource-map
+- [x] Not viewed individually (same table-page template as the ones above, covered by the measured audits on all 24): databases, block-storages, object-storages, domain-credentials
+- [x] Every page: active nav item changed from a filled black pill to a quiet surface step plus a 2px marker; header 56px; rows and controls tighter; status text instead of tinted pills
+- [x] Found in the comparison and fixed: servers table clipped its Actions column after the no-wrap change (table cell padding px-4 to px-3); event-logs "Recent activity" table clipped its Owner column (card now scrolls horizontally)
+- [x] Measured: icon stroke unified to 1.5 (was 2 on pages, 1.5 in the shell), odd icon size 9px fixed, focus ring present on all sampled controls (0 missing on 24 pages), no `transition: all` anywhere, copy: removed a trailing period (sync empty state), chart labels no longer force-uppercased (dashboard)
