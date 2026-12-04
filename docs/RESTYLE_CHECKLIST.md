@@ -69,7 +69,7 @@ Rule: one page per commit, deploy after each, verify live before the next.
 - Page-specific: Dense table, filter bar, status pill
 - [ ] Common checklist above done
 
-### [ ] Server detail
+### [x] Server detail
 - File: `frontend/src/routes/_app.server-detail.$id.tsx`
 - Page-specific: Header, tabs, key-value blocks, SSH panel
 - [ ] Common checklist above done

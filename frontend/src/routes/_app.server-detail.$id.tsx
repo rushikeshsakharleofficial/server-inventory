@@ -42,7 +42,7 @@ function EditDialog({ server, onClose }: Readonly<{ server: Server; onClose: () 
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
       <div className="bg-background border border-border rounded-lg p-6 w-full max-w-md space-y-4 shadow-lg">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold text-sm">Edit server</h2>
+          <h2 className="font-medium text-sm">Edit server</h2>
           <button onClick={onClose} className="p-1 hover:bg-muted rounded"><X className="size-4" /></button>
         </div>
         <div className="space-y-3">
@@ -155,7 +155,7 @@ function SshSyncDialog({ serverId, lastCredentialId, onClose, onDone }: Readonly
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
       <div className="bg-background border border-border rounded-lg p-6 w-full max-w-sm space-y-4 shadow-lg">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold text-sm">SSH Sync</h2>
+          <h2 className="font-medium text-sm">SSH Sync</h2>
           <button onClick={onClose} className="p-1 hover:bg-muted rounded"><X className="size-4" /></button>
         </div>
 
@@ -204,7 +204,7 @@ function Section({ title, children }: Readonly<{ title: string; children: React.
   return (
     <Card className="overflow-hidden">
       <div className="px-4 py-3 border-b border-border bg-surface-muted">
-        <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{title}</h3>
+        <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
       </div>
       <div className="p-4">{children}</div>
     </Card>
@@ -225,7 +225,7 @@ function FieldGrid({ entries }: Readonly<{ entries: [string, React.ReactNode][] 
     <div className="flex flex-wrap gap-px bg-border ring-1 ring-border rounded-lg overflow-hidden">
       {populated.map(([label, value]) => (
         <div key={label} className="bg-surface p-3 flex-1 min-w-[140px]">
-          <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide mb-0.5">{label}</div>
+          <div className="text-[11px] text-muted-foreground font-medium mb-0.5">{label}</div>
           <div className="text-sm font-mono break-all">{value}</div>
         </div>
       ))}
@@ -279,7 +279,7 @@ function SshInfoSection({ sshInfo }: Readonly<{ sshInfo: Record<string, unknown>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-px bg-border ring-1 ring-border rounded-lg overflow-hidden">
           {scalar.map(k => (
             <div key={k} className="bg-surface p-3">
-              <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide mb-0.5">{labelMap[k] ?? k}</div>
+              <div className="text-[11px] text-muted-foreground font-medium mb-0.5">{labelMap[k] ?? k}</div>
               <div className="text-sm font-mono break-all">{formatSshValue(k, sshInfo[k])}</div>
             </div>
           ))}
@@ -288,7 +288,7 @@ function SshInfoSection({ sshInfo }: Readonly<{ sshInfo: Record<string, unknown>
 
       {allIps.length > 0 && (
         <div>
-          <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-2">
+          <div className="text-[11px] font-medium text-muted-foreground mb-2">
             All IPs ({allIps.length})
           </div>
           <div className="max-h-48 overflow-y-auto rounded-lg ring-1 ring-border">
@@ -320,7 +320,7 @@ function SshInfoSection({ sshInfo }: Readonly<{ sshInfo: Record<string, unknown>
                       <td className="px-3 py-1.5 text-muted-foreground">{i + 1}</td>
                       <td className="px-3 py-1.5 font-mono">{ip}</td>
                       <td className="px-3 py-1.5">
-                        <span className={`text-[10px] px-1.5 py-0.5 rounded-full border font-medium ${badgeClass}`}>{type}</span>
+                        <span className={`text-[11px] px-1.5 py-0.5 rounded-full border font-medium ${badgeClass}`}>{type}</span>
                       </td>
                     </tr>
                   );
@@ -406,7 +406,7 @@ function DiscoveredNetworksSection({ serverId, server }: Readonly<{ serverId: st
     <div className="space-y-4">
       {[...groups.entries()].map(([iface, rows]) => (
         <div key={iface}>
-          <div className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-2">
+          <div className="text-[11px] font-medium text-muted-foreground mb-2">
             {iface} ({rows.length})
           </div>
           <div className="max-h-48 overflow-y-auto rounded-lg ring-1 ring-border">
@@ -417,7 +417,7 @@ function DiscoveredNetworksSection({ serverId, server }: Readonly<{ serverId: st
                   <th className="px-3 py-2 text-left font-medium text-muted-foreground">Scope</th>
                   <th className="px-3 py-2 text-left font-medium text-muted-foreground">MAC</th>
                   <th className="px-3 py-2 text-left font-medium text-muted-foreground">Primary</th>
-                  <th className="px-3 py-2 text-left font-medium text-muted-foreground">Last Seen</th>
+                  <th className="px-3 py-2 text-left font-medium text-muted-foreground">Last seen</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -488,7 +488,7 @@ function ServerDetailPage() {
           </button>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-lg font-semibold truncate">{server.name}</h1>
+              <h1 className="text-lg font-medium truncate">{server.name}</h1>
               <StatusPill status={server.status} />
               <ProviderBadge provider={server.provider} />
             </div>
@@ -525,7 +525,7 @@ function ServerDetailPage() {
       </div>
 
       {/* Resource summary */}
-      <Section title="Resource Summary">
+      <Section title="Resource summary">
         <FieldGrid entries={[
           ["vCPU",    server.vcpu ?? "—"],
           ["Memory",  server.memory_gb ? `${server.memory_gb} GB` : "—"],
@@ -548,7 +548,7 @@ function ServerDetailPage() {
       </Section>
 
       {Array.isArray(extra.nics) && extra.nics.length > 0 && (
-        <Section title="Network Interfaces">
+        <Section title="Network interfaces">
           <table className="w-full text-sm">
             <thead><tr className="text-left text-muted-foreground"><th>Subnet</th><th>Status</th><th>IPs</th><th>MAC</th></tr></thead>
             <tbody>
@@ -577,7 +577,7 @@ function ServerDetailPage() {
       )}
 
       {/* Discovered Networks (server_ip_addresses, best-effort — see component note) */}
-      <Section title="Discovered Networks">
+      <Section title="Discovered networks">
         <DiscoveredNetworksSection serverId={id} server={server} />
       </Section>
 
@@ -596,7 +596,7 @@ function ServerDetailPage() {
 
       {/* Extra / provider-specific metadata */}
       {Object.keys(extra).length > 0 && (
-        <Section title="Provider Metadata">
+        <Section title="Provider metadata">
           <KVTable data={extra} />
         </Section>
       )}
