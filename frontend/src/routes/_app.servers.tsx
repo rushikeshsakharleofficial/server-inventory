@@ -389,7 +389,7 @@ function ServersPage() {
       header: "Instance",
       render: (s) => (
         <div className="flex flex-col">
-          <span className="text-sm font-medium">{s.name}</span>
+          <span className="whitespace-nowrap text-sm font-medium">{s.name}</span>
           {s.cloud_id && (
             <span className="text-[11px] text-muted-foreground font-mono">{s.cloud_id}</span>
           )}
@@ -397,7 +397,7 @@ function ServersPage() {
       ),
     },
     { key: "provider", header: "Provider", render: (s) => <ProviderBadge provider={s.provider} /> },
-    { key: "region", header: "Region / Cluster", className: "text-xs text-muted-foreground font-mono", render: (s) => s.region ?? "—" },
+    { key: "region", header: "Region / Cluster", className: "text-xs text-muted-foreground font-mono whitespace-nowrap", render: (s) => s.region ?? "—" },
     { key: "public_ip", header: "Public IP", className: "font-mono text-xs text-muted-foreground", render: (s) => s.public_ip ?? "—" },
     { key: "private_ip", header: "Private IP", className: "font-mono text-xs text-muted-foreground", render: (s) => s.private_ip ?? "—" },
     {

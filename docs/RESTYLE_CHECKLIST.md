@@ -171,3 +171,13 @@ Rule: one page per commit, deploy after each, verify live before the next.
 - File: `frontend/src/routes/_app.settings.tsx`
 - Page-specific: Branding upload and LDAP form still work
 - [ ] Common checklist above done
+
+## Verification log (logged-in browser run, 2026-12-04)
+
+Method: throwaway Postgres + backend (port 8002) + vite dev server, seeded with 40 servers, real login through the UI, headless Chrome.
+
+- [x] All 24 app pages load after login (no redirect to /login), 1440x900 screenshots taken
+- [x] No uncaught JS errors on any page; only 404s for the unset logo and favicon
+- [x] Horizontal overflow at 1024px: 0 on all pages (api-keys had 89px, fixed with `minmax(0,1fr)`)
+- [x] Fixed while verifying: server names and region cells wrapping, tinted OS pills now quiet text, dashboard bars too thin
+- [ ] Not done: per-page hand redesign beyond shared styles, baseline before-screenshots, empty and error state captures

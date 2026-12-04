@@ -304,7 +304,7 @@ function ApiKeysPage() {
           hint={totalKeys ? `${Math.round((revokedKeys / totalKeys) * 100)}% of total` : undefined} />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-4 items-stretch">
         <Card className="p-0">
           <div className="p-3 border-b border-border">
             <div className="relative max-w-xs">

@@ -392,11 +392,7 @@ export function OsBadge({ os }: Readonly<{ os: string | null | undefined }>) {
   const label = meta ? [meta.label, version].filter(Boolean).join(" ") : os;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 text-xs font-medium px-2 py-0.5 rounded-full border ${
-        meta
-          ? `${meta.bg} ${meta.color} border-current/20`
-          : "bg-muted text-muted-foreground border-border"
-      }`}
+      className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground"
     >
       {meta && <img src={meta.logo} alt={key} className="size-3 shrink-0" />}
       {label}

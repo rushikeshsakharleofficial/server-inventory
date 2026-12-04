@@ -107,11 +107,11 @@ function Dashboard() {
             <p className="text-xs text-muted-foreground">No data yet.</p>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={providerChartData} barCategoryGap="48%" margin={{ top: 20, right: 8, left: 0, bottom: 0 }}>
+              <BarChart data={providerChartData} barCategoryGap="40%" margin={{ top: 20, right: 8, left: 0, bottom: 0 }}>
                 <XAxis dataKey="name" tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }} axisLine={false} tickLine={false} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }} axisLine={false} tickLine={false} width={28} />
                 <Tooltip content={<CustomTooltip />} cursor={{ fill: "var(--color-muted)" }} />
-                <Bar dataKey="count" name="Servers" fill="var(--color-muted-foreground)" radius={[2, 2, 0, 0]} isAnimationActive={false}
+                <Bar dataKey="count" name="Servers" maxBarSize={48} fill="var(--color-muted-foreground)" radius={[2, 2, 0, 0]} isAnimationActive={false}
                   label={{ position: "top", fontSize: 11, fill: "var(--color-foreground)", fontWeight: 500 }}>
                   {providerChartData.map(entry => (
                     <Cell key={entry.name} fill={entry.name === largest ? "var(--color-accent)" : "var(--color-muted-foreground)"} />
