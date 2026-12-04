@@ -70,3 +70,11 @@ def test_branding_rejects_mismatched_magic_bytes(client):
         headers={"X-Requested-With": "sic"},
     )
     assert r.status_code == 400
+
+
+def test_remember_me_cookie_is_long_lived_and_survives_mfa_challenge(client):
+    r = client.post("/api/auth/login", data={"username": client.username, "password": PW, "remember_me": "true"})
+    assert "max-age=34560000" in r.headers["set-cookie"].lower()  # 400 days
+    tok = auth.create_mfa_challenge_token(client.username, remember=True)
+    assert auth.verify_mfa_challenge_token(tok) == (client.username, True)
+    assert auth.verify_mfa_challenge_token(auth.create_mfa_challenge_token("x")) == ("x", False)

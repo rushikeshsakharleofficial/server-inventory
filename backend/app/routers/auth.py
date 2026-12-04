@@ -175,7 +175,7 @@ def login(
         user = _ldap_login(db, form.username, form.password)
 
     if user.totp_enabled and user.totp_secret:
-        mfa_token = create_mfa_challenge_token(user.username)
+        mfa_token = create_mfa_challenge_token(user.username, remember=bool(remember_me))
         return schemas.LoginResponse(mfa_required=True, mfa_token=mfa_token)
 
     token = create_access_token(

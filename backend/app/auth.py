@@ -74,7 +74,8 @@ def validate_password(password: str, *, min_length: int = _MIN_PASSWORD_LEN) -> 
             detail="Password is too common — choose a unique password",
         )
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 8          # 8 hours (default)
-ACCESS_TOKEN_EXPIRE_REMEMBER = 60 * 24 * 14  # 14 days (remember me)
+# Remember me = ~forever. Browsers cap cookie lifetime at 400 days, so that is the real ceiling.
+ACCESS_TOKEN_EXPIRE_REMEMBER = 60 * 24 * 400
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=False)
@@ -122,16 +123,17 @@ def create_access_token(
 MFA_CHALLENGE_EXPIRE_MINUTES = 5
 
 
-def create_mfa_challenge_token(username: str) -> str:
+def create_mfa_challenge_token(username: str, remember: bool = False) -> str:
     payload = {
         "sub": username,
+        "remember": remember,
         "type": "mfa_challenge",
         "exp": datetime.now(timezone.utc) + timedelta(minutes=MFA_CHALLENGE_EXPIRE_MINUTES),
     }
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 
-def verify_mfa_challenge_token(token: str) -> str:
+def verify_mfa_challenge_token(token: str) -> tuple[str, bool]:
     exc = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Invalid or expired MFA session",
@@ -143,7 +145,7 @@ def verify_mfa_challenge_token(token: str) -> str:
         username: str = payload.get("sub", "")
         if not username:
             raise exc
-        return username
+        return username, bool(payload.get("remember"))
     except JWTError:
         raise exc
 

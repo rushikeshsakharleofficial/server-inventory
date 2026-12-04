@@ -103,7 +103,7 @@ def mfa_verify(
     payload: schemas.MfaVerifyRequest,
     db: Annotated[Session, Depends(get_db)],
 ) -> schemas.LoginResponse:
-    username = verify_mfa_challenge_token(payload.mfa_token)
+    username, remember = verify_mfa_challenge_token(payload.mfa_token)
     user = db.query(models.User).filter(models.User.username == username).first()
     if not user or not user.is_active:
         raise HTTPException(status_code=401, detail="User not found or inactive")
@@ -115,8 +115,8 @@ def mfa_verify(
     totp = pyotp.TOTP(secret)
     if not totp.verify(payload.code, valid_window=1):
         raise HTTPException(status_code=400, detail=INVALID_TOTP_CODE)
-    token = create_access_token({"sub": user.username, "role": user.role})
-    set_session_cookie(request, response, token)
+    token = create_access_token({"sub": user.username, "role": user.role}, remember=remember)
+    set_session_cookie(request, response, token, remember=remember)
     return schemas.LoginResponse(
         access_token=token,
         token_type="bearer",

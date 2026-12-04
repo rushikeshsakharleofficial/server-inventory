@@ -195,7 +195,7 @@ function LoginPage() {
 
                 {/* Remember me */}
                 <div>
-                  <label htmlFor="login-remember" aria-label="Remember me for 14 days" className="flex cursor-pointer select-none items-center gap-2">
+                  <label htmlFor="login-remember" aria-label="Remember me" className="flex cursor-pointer select-none items-center gap-2">
                     <input
                       id="login-remember"
                       type="checkbox"
@@ -204,7 +204,7 @@ function LoginPage() {
                       className="size-4 shrink-0 cursor-pointer accent-primary"
                     />
                     <div>
-                      <span className="text-xs font-medium text-foreground">Remember me for 14 days</span>
+                      <span className="text-xs font-medium text-foreground">Keep me signed in</span>
                       <div className="mt-px text-xs text-muted-foreground">Only use this on trusted devices</div>
                     </div>
                   </label>
