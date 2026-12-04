@@ -64,7 +64,7 @@ Rule: one page per commit, deploy after each, verify live before the next.
 - File: `frontend/src/routes/_app.dashboard.tsx`
 - [ ] Common checklist above done
 
-### [ ] Servers
+### [x] Servers
 - File: `frontend/src/routes/_app.servers.tsx`
 - Page-specific: Dense table, filter bar, status pill
 - [ ] Common checklist above done
