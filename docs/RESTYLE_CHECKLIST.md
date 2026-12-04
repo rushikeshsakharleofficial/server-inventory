@@ -83,7 +83,7 @@ Rule: one page per commit, deploy after each, verify live before the next.
 - Page-specific: Mono, tabular figures
 - [ ] Common checklist above done
 
-### [ ] Databases
+### [x] Databases
 - File: `frontend/src/routes/_app.databases.tsx`
 - [ ] Common checklist above done
 
