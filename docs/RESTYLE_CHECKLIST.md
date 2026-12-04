@@ -87,7 +87,7 @@ Rule: one page per commit, deploy after each, verify live before the next.
 - File: `frontend/src/routes/_app.databases.tsx`
 - [ ] Common checklist above done
 
-### [ ] Block storages
+### [x] Block storages
 - File: `frontend/src/routes/_app.block-storages.tsx`
 - [ ] Common checklist above done
 
