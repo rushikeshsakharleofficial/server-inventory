@@ -50,7 +50,7 @@ Rule: one page per commit, deploy after each, verify live before the next.
 - Page-specific: Sidebar rows 32-36px, section labels 24 above / 8 below, one icon set, active = surface step
 - [ ] Common checklist above done
 
-### [ ] Shared
+### [x] Shared
 - File: `frontend/src/components/ui-bits.tsx PageHeader, SmartTable, advanced-filter`
 - Page-specific: Header weight 500 and no doubled spacing; shared table row height, header and hover states; affects every page, so do it before the lists
 - [ ] Common checklist above done

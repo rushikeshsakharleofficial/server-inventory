@@ -120,7 +120,7 @@ export function PageHeader({
   return (
     <div className="flex items-start justify-between mb-6">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight leading-tight">
+        <h1 className="text-xl font-medium leading-tight">
           {title}
         </h1>
         {description && (
@@ -147,7 +147,7 @@ export function Card({
 }>) {
   return (
     <div
-      className={`bg-surface ring-1 ring-black/10 rounded-xl shadow-sm ${className}`}
+      className={`bg-surface border border-border rounded-lg ${className}`}
       style={style}
     >
       {children}
@@ -212,7 +212,7 @@ export function StatusPill({ status }: Readonly<{ status: string }>) {
       <span
         className={`size-1.5 rounded-full ${dot} ${pulse ? "animate-pulse" : ""}`}
       />
-      {status.toUpperCase()}
+      {(status || "unknown").charAt(0).toUpperCase() + (status || "unknown").slice(1).replace(/_/g, " ")}
     </span>
   );
 }
@@ -267,7 +267,7 @@ export function ProviderBadge({ provider }: Readonly<{ provider: string }>) {
         />
       ) : (
         <div
-          className={`size-5 bg-secondary rounded-sm flex items-center justify-center text-[9px] font-bold ${color}`}
+          className={`size-5 bg-secondary rounded-sm flex items-center justify-center text-[9px] font-medium ${color}`}
         >
           {short}
         </div>
@@ -354,8 +354,8 @@ const OS_META: Record<
     label: "SUSE",
   },
   linux: {
-    bg: "bg-gray-50",
-    color: "text-gray-700",
+    bg: "bg-muted",
+    color: "text-foreground",
     logo: "/os/linux.svg",
     label: "Linux",
   },
@@ -430,7 +430,7 @@ export function EmptyState({
           />
         </svg>
       </div>
-      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+      <h3 className="text-sm font-medium text-foreground">{title}</h3>
       {description && (
         <p className="text-xs text-muted-foreground mt-1.5 max-w-xs leading-relaxed">
           {description}
@@ -466,7 +466,7 @@ export function Modal({
   /** Set false to disable all dismissal (e.g. while a mutation is in flight). */
   dismissible?: boolean;
   className?: string;
-  /** Override the backdrop's own classes (e.g. to add backdrop-blur-sm) — must keep "fixed inset-0" positioning. */
+  /** Override the backdrop's own classes (e.g. to add) — must keep "fixed inset-0" positioning. */
   backdropClassName?: string;
 }>) {
   const contentRef = useRef<HTMLDivElement>(null);

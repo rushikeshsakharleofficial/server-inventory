@@ -98,7 +98,7 @@ export function SmartTable<T>({
             {!isLoading && !error && visibleRows.length === 0 && (
               <tr>
                 <td colSpan={columns.length}>
-                  {empty ?? <EmptyState title="No records" description="Nothing to show." />}
+                  {empty ?? <EmptyState title="No records" description="Nothing to show" />}
                 </td>
               </tr>
             )}
