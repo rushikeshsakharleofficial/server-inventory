@@ -1,0 +1,173 @@
+# Frontend restyle checklist (Linear / Vercel references)
+
+Rule: one page per commit, deploy after each, verify live before the next.
+
+## Rollback
+
+- Git tag `pre-restyle-20261204-1622` marks the state before restyling.
+- Docker images `server-inventory-frontend:rollback-20261204-1622` and `server-inventory-backend:rollback-20261204-1622`.
+- Worktree patch of uncommitted work: `/root/pre-restyle-20261204-1622-worktree.patch`.
+- Undo one page: `git revert <sha>` then `docker compose up -d --build frontend`.
+- Undo everything fast: `docker tag server-inventory-frontend:rollback-20261204-1622 server-inventory-frontend:latest` then `docker compose up -d frontend`.
+
+### Already done
+- [x] Login (be156d7, session guard bffd0ec)
+
+## Every page (copy this block into the commit message review)
+
+### Before
+- [ ] Baseline screenshot saved (before.png)
+- [ ] Working tree clean for this page's files, so the commit holds only this page
+
+### Pass order: spacing, color, icons, copy, type, layout, details, visuals, motion
+- [ ] Spacing: every value on the 4px scale; equal things equal size; page padding 24
+- [ ] Color: tinted neutrals only; one accent; no gradients, glows or colored shadows
+- [ ] Icons: one set, 16px, 1.5 stroke, text-role color; no emoji
+- [ ] Copy: no exclamation marks, no trailing period on short strings, no greeting headline, no hype words
+- [ ] Type: weights 400 and 500 only; sentence case labels; tabular-nums on figures
+- [ ] Layout: sections and order unchanged; app proportions kept
+- [ ] Details: nested radii add up; one hover and one focus-visible state; keycaps for shortcuts
+- [ ] Motion: no looping or bouncy motion; named transitions only (transition-colors)
+
+### Must not break
+- [ ] Every action still present (buttons, filters, bulk actions, export)
+- [ ] Permission-gated controls still hidden or disabled the same way
+- [ ] Empty, loading and error states still render
+- [ ] Narrow window (about 1024px) has no horizontal overflow
+
+### Ship
+- [ ] `npx tsc --noEmit -p frontend` clean
+- [ ] `docker compose up -d --build frontend`, then open the page logged in
+- [ ] After screenshot compared with before.png
+- [ ] Commit: `style(<page>): <what changed>`
+- [ ] Rollback noted: `git revert <sha>` then rebuild
+
+
+## Pages
+
+### [x] Shell
+- File: `frontend/src/components/app-shell.tsx (sidebar, top bar)`
+- Page-specific: Sidebar rows 32-36px, section labels 24 above / 8 below, one icon set, active = surface step
+- [ ] Common checklist above done
+
+### [ ] Shared
+- File: `frontend/src/components/ui-bits.tsx PageHeader, SmartTable, advanced-filter`
+- Page-specific: Header weight 500 and no doubled spacing; shared table row height, header and hover states; affects every page, so do it before the lists
+- [ ] Common checklist above done
+
+### [ ] Setup
+- File: `frontend/src/routes/setup.tsx`
+- Page-specific: Same single-column treatment as login
+- [ ] Common checklist above done
+
+### [x] Dashboard (4a04fb0)
+- File: `frontend/src/routes/_app.dashboard.tsx`
+- [ ] Common checklist above done
+
+### [ ] Servers
+- File: `frontend/src/routes/_app.servers.tsx`
+- Page-specific: Dense table, filter bar, status pill
+- [ ] Common checklist above done
+
+### [ ] Server detail
+- File: `frontend/src/routes/_app.server-detail.$id.tsx`
+- Page-specific: Header, tabs, key-value blocks, SSH panel
+- [ ] Common checklist above done
+
+### [ ] Server groups
+- File: `frontend/src/routes/_app.server-groups.tsx`
+- [ ] Common checklist above done
+
+### [ ] IPs
+- File: `frontend/src/routes/_app.ips.tsx`
+- Page-specific: Mono, tabular figures
+- [ ] Common checklist above done
+
+### [ ] Databases
+- File: `frontend/src/routes/_app.databases.tsx`
+- [ ] Common checklist above done
+
+### [ ] Block storages
+- File: `frontend/src/routes/_app.block-storages.tsx`
+- [ ] Common checklist above done
+
+### [ ] Object storages
+- File: `frontend/src/routes/_app.object-storages.tsx`
+- [ ] Common checklist above done
+
+### [ ] Kubernetes
+- File: `frontend/src/routes/_app.kubernetes.tsx`
+- [ ] Common checklist above done
+
+### [ ] Domains
+- File: `frontend/src/routes/_app.domains.tsx`
+- [ ] Common checklist above done
+
+### [ ] Domain credentials
+- File: `frontend/src/routes/_app.domain-credentials.tsx`
+- [ ] Common checklist above done
+
+### [ ] Cloud providers
+- File: `frontend/src/routes/_app.cloud-providers.tsx`
+- Page-specific: Provider logos stay; no colored tiles behind them
+- [ ] Common checklist above done
+
+### [ ] Provider credentials
+- File: `frontend/src/routes/_app.provider-credentials.tsx`
+- Page-specific: Never show secret values; keep masking
+- [ ] Common checklist above done
+
+### [ ] SSH keys
+- File: `frontend/src/routes/_app.ssh-keys.tsx`
+- Page-specific: Never show private key content
+- [ ] Common checklist above done
+
+### [ ] Sync
+- File: `frontend/src/routes/_app.sync.tsx`
+- Page-specific: Live status via WebSocket stays intact
+- [ ] Common checklist above done
+
+### [ ] Crons
+- File: `frontend/src/routes/_app.crons.tsx`
+- [ ] Common checklist above done
+
+### [ ] Discovery
+- File: `frontend/src/routes/_app.discovery.tsx`
+- [ ] Common checklist above done
+
+### [ ] Resource map
+- File: `frontend/src/routes/_app.resource-map.tsx + components/resource-map-view.tsx + lib/resource-map-layout.ts`
+- Page-specific: Graph canvas: touch colors and chrome only, not layout logic
+- [ ] Common checklist above done
+
+### [ ] Stats
+- File: `frontend/src/routes/_app.stats.tsx`
+- Page-specific: Chart rules: one accent, muted grid
+- [ ] Common checklist above done
+
+### [ ] Event logs
+- File: `frontend/src/routes/_app.event-logs.tsx`
+- [ ] Common checklist above done
+
+### [ ] Policies
+- File: `frontend/src/routes/_app.policies.tsx and _app.policies_.$slug.tsx`
+- [ ] Common checklist above done
+
+### [ ] Users
+- File: `frontend/src/routes/_app.users.tsx`
+- [ ] Common checklist above done
+
+### [ ] Users & groups
+- File: `frontend/src/routes/_app.users-groups.tsx`
+- Page-specific: Permission matrix and LDAP mapping stay readable
+- [ ] Common checklist above done
+
+### [ ] API keys
+- File: `frontend/src/routes/_app.api-keys.tsx`
+- Page-specific: One-time token reveal behavior unchanged
+- [ ] Common checklist above done
+
+### [ ] Settings
+- File: `frontend/src/routes/_app.settings.tsx`
+- Page-specific: Branding upload and LDAP form still work
+- [ ] Common checklist above done
