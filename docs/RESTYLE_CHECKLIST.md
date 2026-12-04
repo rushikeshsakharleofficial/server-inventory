@@ -103,7 +103,7 @@ Rule: one page per commit, deploy after each, verify live before the next.
 - File: `frontend/src/routes/_app.domains.tsx`
 - [ ] Common checklist above done
 
-### [ ] Domain credentials
+### [x] Domain credentials
 - File: `frontend/src/routes/_app.domain-credentials.tsx`
 - [ ] Common checklist above done
 
