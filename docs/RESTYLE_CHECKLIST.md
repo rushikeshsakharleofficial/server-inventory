@@ -127,7 +127,7 @@ Rule: one page per commit, deploy after each, verify live before the next.
 - Page-specific: Live status via WebSocket stays intact
 - [ ] Common checklist above done
 
-### [ ] Crons
+### [x] Crons
 - File: `frontend/src/routes/_app.crons.tsx`
 - [ ] Common checklist above done
 
