@@ -78,7 +78,7 @@ Rule: one page per commit, deploy after each, verify live before the next.
 - File: `frontend/src/routes/_app.server-groups.tsx`
 - [ ] Common checklist above done
 
-### [ ] IPs
+### [x] IPs
 - File: `frontend/src/routes/_app.ips.tsx`
 - Page-specific: Mono, tabular figures
 - [ ] Common checklist above done

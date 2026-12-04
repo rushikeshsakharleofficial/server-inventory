@@ -63,7 +63,7 @@ const COLUMNS: SmartTableColumn<IpRow>[] = [
     header: "Type",
     render: (row) => (
       <span
-        className={`text-[10px] px-1.5 py-0.5 rounded-full border font-medium ${TYPE_STYLES[row.type] ?? "bg-muted text-muted-foreground border-border"}`}
+        className={`text-[11px] px-1.5 py-0.5 rounded-full border font-medium ${TYPE_STYLES[row.type] ?? "bg-muted text-muted-foreground border-border"}`}
       >
         {row.type}
       </span>
@@ -151,8 +151,8 @@ function IpsPage() {
   return (
     <div className="p-6 space-y-4">
       <PageHeader
-        title="IP Inventory"
-        description={`All IPs discovered via SSH across your fleet${countSuffix}.`}
+        title="IP inventory"
+        description={`All IPs discovered via SSH across your fleet${countSuffix}`}
       />
 
       <Card className="p-3">
@@ -194,7 +194,7 @@ function IpsPage() {
         empty={
           <EmptyState
             title="No IPs found"
-            description="Run SSH Sync on servers to populate IP inventory."
+            description="Run SSH Sync on servers to populate IP inventory"
           />
         }
       />
