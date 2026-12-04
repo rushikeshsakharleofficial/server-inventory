@@ -74,7 +74,7 @@ Rule: one page per commit, deploy after each, verify live before the next.
 - Page-specific: Header, tabs, key-value blocks, SSH panel
 - [ ] Common checklist above done
 
-### [ ] Server groups
+### [x] Server groups
 - File: `frontend/src/routes/_app.server-groups.tsx`
 - [ ] Common checklist above done
 
