@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { api, API_BASE, userStore, type LoginResponse } from "@/lib/api";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
-import { AlertCircle, Eye, EyeOff, Lock, Server, User } from "lucide-react";
+import { AlertCircle, Eye, EyeOff } from "lucide-react";
 
 export const Route = createFileRoute("/login")({
   head: () => ({ meta: [{ title: "Sign in — System Control" }] }),
@@ -112,25 +112,25 @@ function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-background px-4">
-      {/* Brand header */}
-      <div className="flex flex-col items-center mb-8">
-        <div className="mb-4 flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-          <Server className="size-5" />
+    <div className="flex min-h-screen items-center justify-center bg-background px-6">
+      <div className="w-full max-w-[360px]">
+        {/* Brand */}
+        <div className="mb-10 flex items-center gap-3 text-foreground">
+          <svg viewBox="0 0 24 24" className="size-6" fill="none" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="4" rx="1.5" fill="currentColor" />
+            <rect x="3" y="10" width="18" height="4" rx="1.5" fill="currentColor" />
+            <rect x="3" y="16" width="18" height="4" rx="1.5" fill="currentColor" />
+            <circle cx="17" cy="18" r="1" className="fill-success" />
+          </svg>
+          <span className="text-sm font-medium">System Control</span>
         </div>
-        <div className="text-lg font-semibold text-foreground">System Control</div>
-        <div className="text-xs text-muted-foreground mt-0.5">Infrastructure operations console</div>
-      </div>
 
-      {/* Card */}
-      <div className="w-full max-w-md">
-        <div className="rounded-xl border border-border bg-surface p-8">
-          {/* Card header */}
+        <div>
           <div className="mb-6">
-            <h1 className="mb-2 text-base font-semibold text-foreground">
-              {mfaToken ? "Two-factor verification" : "Sign in to your console"}
+            <h1 className="mb-1 text-xl font-medium text-foreground">
+              {mfaToken ? "Two-factor verification" : "Sign in"}
             </h1>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-muted-foreground">
               {mfaToken
                 ? "Enter the 6-digit code from your authenticator app"
                 : "Operator credentials only"}
@@ -139,7 +139,7 @@ function LoginPage() {
 
           {/* Error alert */}
           {error && (
-            <div className="mb-4 flex items-start gap-2.5 rounded-lg bg-destructive/10 px-3 py-2.5 text-destructive">
+            <div className="mb-4 flex items-start gap-2.5 rounded-md bg-destructive/10 px-3 py-2 text-destructive">
               <AlertCircle className="mt-px size-4 shrink-0" />
               <span className="text-xs leading-normal">{error}</span>
             </div>
@@ -150,14 +150,13 @@ function LoginPage() {
               <>
                 {/* Username */}
                 <div>
-                  <label htmlFor="login-username" className="mb-1.5 block text-xs font-medium text-muted-foreground">
+                  <label htmlFor="login-username" className="mb-1.5 block text-xs text-muted-foreground">
                     Username
                   </label>
                   <div className="relative">
-                    <User className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
                     <input
                       id="login-username"
-                      className="h-11 w-full rounded-lg border border-border bg-surface pl-9 pr-3 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="h-9 w-full rounded-md border border-border bg-transparent px-3 text-sm transition-colors hover:border-foreground/20 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       value={username}
                       onChange={(e) => setUsername(e.target.value)}
                       autoComplete="username"
@@ -168,15 +167,14 @@ function LoginPage() {
 
                 {/* Password */}
                 <div>
-                  <label htmlFor="login-password" className="mb-1.5 block text-xs font-medium text-muted-foreground">
+                  <label htmlFor="login-password" className="mb-1.5 block text-xs text-muted-foreground">
                     Password
                   </label>
                   <div className="relative">
-                    <Lock className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
                     <input
                       id="login-password"
                       type={showPassword ? "text" : "password"}
-                      className="h-11 w-full rounded-lg border border-border bg-surface pl-9 pr-10 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="h-9 w-full rounded-md border border-border bg-transparent pl-3 pr-9 text-sm transition-colors hover:border-foreground/20 text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       autoComplete="current-password"
@@ -185,7 +183,7 @@ function LoginPage() {
                     <button
                       type="button"
                       onClick={() => setShowPassword(p => !p)}
-                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg p-1 text-muted-foreground hover:text-foreground"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground"
                       tabIndex={-1}
                     >
                       {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -203,10 +201,7 @@ function LoginPage() {
                       onChange={(e) => setRememberMe(e.target.checked)}
                       className="size-4 shrink-0 cursor-pointer accent-primary"
                     />
-                    <div>
-                      <span className="text-xs font-medium text-foreground">Keep me signed in</span>
-                      <div className="mt-px text-xs text-muted-foreground">Only use this on trusted devices</div>
-                    </div>
+                    <span className="text-xs text-muted-foreground" title="Only use this on trusted devices">Keep me signed in on this device</span>
                   </label>
                 </div>
               </>
@@ -215,7 +210,7 @@ function LoginPage() {
             {/* MFA field */}
             {mfaToken && (
               <div>
-                <label htmlFor="login-mfa-code" className="mb-1.5 block text-xs font-medium text-muted-foreground">
+                <label htmlFor="login-mfa-code" className="mb-1.5 block text-xs text-muted-foreground">
                   Authenticator code
                 </label>
                 <input
@@ -223,7 +218,7 @@ function LoginPage() {
                   inputMode="numeric"
                   pattern="[0-9]*"
                   maxLength={6}
-                  className="h-12 w-full rounded-lg border border-border bg-surface px-4 text-center font-mono text-xl font-semibold tracking-[0.5em] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="h-12 w-full rounded-md border border-border bg-transparent px-4 text-center font-mono text-xl font-medium tracking-[0.5em] text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   value={code}
                   onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
                   required
@@ -236,7 +231,7 @@ function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-2 flex h-9 w-full items-center justify-center gap-2 rounded-md bg-primary text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {loading && (
                 <svg className="size-4 animate-spin" viewBox="0 0 24 24" fill="none">
@@ -251,7 +246,7 @@ function LoginPage() {
               <button
                 type="button"
                 onClick={() => { setMfaToken(null); setCode(""); setError(null); }}
-                className="w-full rounded-lg p-2 text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="w-full rounded-md p-2 text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 ← Back to password
               </button>
