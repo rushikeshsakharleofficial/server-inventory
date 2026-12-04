@@ -18,7 +18,7 @@ function pageWindow(current: number, total: number): (number | "ellipsis")[] {
 
 const btn =
   "min-w-7 h-7 px-1.5 text-xs rounded-md border border-border hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-colors";
-const btnActive = "bg-primary border-primary text-primary-foreground font-semibold hover:bg-primary";
+const btnActive = "bg-primary border-primary text-primary-foreground font-medium hover:bg-primary";
 
 export function SmartPagination({
   currentPage,

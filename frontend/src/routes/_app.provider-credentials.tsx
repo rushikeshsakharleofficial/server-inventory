@@ -67,7 +67,7 @@ function relativeTime(ts: string | null): string {
 
 function TagBadge({ tag }: Readonly<{ tag: string }>) {
   return (
-    <span className="whitespace-nowrap rounded-md border border-border bg-muted px-[7px] py-px text-[11px] font-medium text-muted-foreground">
+    <span className="whitespace-nowrap rounded-md border border-border bg-muted px-2 py-px text-[11px] font-medium text-muted-foreground">
       {tag}
     </span>
   );
@@ -129,7 +129,7 @@ function CopyBtn({ value, label, title, isSecret = false, credId, field, isAdmin
 
   return (
     <button onClick={handleCopy} title={title}
-      className={`inline-flex cursor-pointer items-center gap-[3px] rounded-md border border-border transition-colors hover:bg-muted ${small ? "px-1 py-0.5" : "px-1.5 py-[3px]"} ${copied ? "bg-success/10 text-success" : "bg-surface text-muted-foreground"}`}>
+      className={`inline-flex cursor-pointer items-center gap-1 rounded-md border border-border transition-colors hover:bg-muted ${small ? "px-1 py-0.5" : "px-1.5 py-1"} ${copied ? "bg-success/10 text-success" : "bg-surface text-muted-foreground"}`}>
       {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
       {label && <span className="text-[11px] font-medium">{label}</span>}
     </button>
@@ -154,7 +154,7 @@ function RevealBtn({ credId, field = "password", onReveal }: Readonly<{
     finally { setLoading(false); }
   }
   return (
-    <button onClick={handle} title="Reveal password" className="cursor-pointer rounded-md border border-border bg-surface px-[5px] py-[3px] text-muted-foreground hover:bg-muted">
+    <button onClick={handle} title="Reveal password" className="cursor-pointer rounded-md border border-border bg-surface px-1 py-1 text-muted-foreground hover:bg-muted">
       {loading ? <RefreshCw className="size-3 animate-spin" /> : <Eye className="size-3" />}
     </button>
   );
@@ -165,7 +165,7 @@ function RevealBtn({ credId, field = "password", onReveal }: Readonly<{
 function PasswordCell({ cred, isAdmin }: Readonly<{ cred: Cred; isAdmin: boolean }>) {
   const [revealed, setRevealed] = useState<string | null>(null);
   return (
-    <div className="flex items-center gap-[5px]">
+    <div className="flex items-center gap-1">
       <span className="font-mono text-xs text-foreground">
         {revealed ?? "••••••••••••"}
       </span>
@@ -297,7 +297,7 @@ function DetailsDrawer({ cred, isAdmin, onClose, onEdit }: Readonly<{
       {/* Footer actions */}
       <div className="grid grid-cols-2 gap-2 border-t border-border px-4 py-3">
         <a href={cfg.login_url} target="_blank" rel="noreferrer"
-          className="flex items-center justify-center gap-[5px] rounded-lg border border-border bg-surface p-2 text-xs font-medium text-foreground hover:bg-muted">
+          className="flex items-center justify-center gap-1 rounded-lg border border-border bg-surface p-2 text-xs font-medium text-foreground hover:bg-muted">
           <ExternalLink className="size-3.5" /> Open login
         </a>
         <CopyBtn value={cfg.login_url} title="URL" label="Copy URL" small={false} />
@@ -306,7 +306,7 @@ function DetailsDrawer({ cred, isAdmin, onClose, onEdit }: Readonly<{
       </div>
       <div className="px-4 pb-4">
         <button onClick={() => onEdit(cred)}
-          className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-surface p-[9px] text-xs font-medium text-foreground hover:bg-muted">
+          className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-surface p-2 text-xs font-medium text-foreground hover:bg-muted">
           Edit credential
         </button>
       </div>
@@ -381,7 +381,7 @@ function CredModal({ initial, onClose, onSave }: Readonly<{
               {(form.logo_data || form.logo_url) && (
                 <img src={form.logo_data || form.logo_url} alt="logo" className="size-7 shrink-0 rounded border border-border object-contain" onError={e => { (e.target as HTMLImageElement).hidden = true; }} />
               )}
-              <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-md border border-border bg-muted px-2.5 py-[7px] text-xs font-medium hover:bg-muted/70">
+              <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-md border border-border bg-muted px-2.5 py-2 text-xs font-medium hover:bg-muted/70">
                 Upload{" "}
                 <input type="file" accept="image/*" className="hidden" onChange={e => {
                   const file = e.target.files?.[0];
@@ -434,8 +434,8 @@ function CredModal({ initial, onClose, onSave }: Readonly<{
           <Field label="Tags (comma-separated)"><input value={form.tags} onChange={set("tags")} placeholder="production, cloud, billing" /></Field>
           <Field label="Notes"><textarea value={form.notes} onChange={set("notes")} rows={2} placeholder="Optional notes..." /></Field>
           <div className="flex justify-end gap-2.5 border-t border-border pt-2">
-            <button type="button" onClick={onClose} className="cursor-pointer rounded-lg border border-border bg-surface px-5 py-[9px] text-[13px] font-medium text-foreground hover:bg-muted">Cancel</button>
-            <button type="submit" className="cursor-pointer rounded-lg bg-primary px-5 py-[9px] text-[13px] font-medium text-primary-foreground hover:opacity-90">
+            <button type="button" onClick={onClose} className="cursor-pointer rounded-lg border border-border bg-surface px-5 py-2 text-[13px] font-medium text-foreground hover:bg-muted">Cancel</button>
+            <button type="submit" className="cursor-pointer rounded-lg bg-primary px-5 py-2 text-[13px] font-medium text-primary-foreground hover:opacity-90">
               {initial ? "Save changes" : "Add credential"}
             </button>
           </div>
@@ -448,7 +448,7 @@ function CredModal({ initial, onClose, onSave }: Readonly<{
 function Field({ label, children }: Readonly<{ label: string; children: React.ReactNode }>) {
   return (
     <div>
-      <label className="mb-[5px] block text-[11px] font-medium text-foreground">{label}</label>
+      <label className="mb-1 block text-[11px] font-medium text-foreground">{label}</label>
       <div className="text-[13px] [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-border [&_input]:bg-surface [&_input]:px-2.5 [&_input]:py-2 [&_input]:text-[13px] [&_input]:text-foreground [&_input]:outline-none [&_input:focus]:ring-2 [&_input:focus]:ring-ring [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-border [&_select]:bg-surface [&_select]:px-2.5 [&_select]:py-2 [&_select]:text-[13px] [&_select]:text-foreground [&_select]:outline-none [&_select:focus]:ring-1 [&_select:focus]:ring-ring [&_textarea]:w-full [&_textarea]:rounded-lg [&_textarea]:border [&_textarea]:border-border [&_textarea]:bg-surface [&_textarea]:px-2.5 [&_textarea]:py-2 [&_textarea]:text-[13px] [&_textarea]:text-foreground [&_textarea]:outline-none [&_textarea:focus]:ring-1 [&_textarea:focus]:ring-ring [&_textarea]:resize-y">{children}</div>
     </div>
   );
@@ -464,7 +464,7 @@ function buildColumns(isAdmin: boolean, setEditCred: (c: Cred) => void, deleteMu
       render: (cred) => {
         const m = provMeta(cred.provider);
         return (
-          <div className="flex items-center gap-[9px]">
+          <div className="flex items-center gap-2">
             <div className="flex size-[34px] shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
               {(cred.config.logo_data || cred.config.logo_url)
                 ? <img src={cred.config.logo_data || cred.config.logo_url} alt={cred.name} className="size-7 object-contain" onError={e => { (e.target as HTMLImageElement).hidden = true; }} />
@@ -485,7 +485,7 @@ function buildColumns(isAdmin: boolean, setEditCred: (c: Cred) => void, deleteMu
       render: (cred) => {
         const cfg = cred.config;
         return (
-          <div className="flex items-center gap-[5px]">
+          <div className="flex items-center gap-1">
             <a href={cfg.login_url} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()}
               className="block max-w-[130px] truncate text-xs text-info hover:underline">
               {(cfg.login_url ?? "").replace(/^https?:\/\//, "")}
@@ -506,7 +506,7 @@ function buildColumns(isAdmin: boolean, setEditCred: (c: Cred) => void, deleteMu
       render: (cred) => {
         const cfg = cred.config;
         return (
-          <div className="flex items-center gap-[5px]">
+          <div className="flex items-center gap-1">
             <span className="max-w-[130px] truncate text-xs text-foreground">{cfg.username ?? "—"}</span>
             <div onClick={e => e.stopPropagation()}>
               <CopyBtn value={cfg.username} title="Copy username" small />
@@ -535,7 +535,7 @@ function buildColumns(isAdmin: boolean, setEditCred: (c: Cred) => void, deleteMu
       render: (cred) => {
         const tags = (cred.config.tags ?? "").split(",").map(t => t.trim()).filter(Boolean);
         return (
-          <div className="flex flex-wrap gap-[3px]">
+          <div className="flex flex-wrap gap-1">
             {tags.slice(0, 2).map(t => <TagBadge key={t} tag={t} />)}
           </div>
         );
@@ -547,7 +547,7 @@ function buildColumns(isAdmin: boolean, setEditCred: (c: Cred) => void, deleteMu
       render: (cred) => {
         const cfg = cred.config;
         return (
-          <div className="flex items-center gap-[5px]">
+          <div className="flex items-center gap-1">
             <div className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-muted">
               <span className="text-[11px] font-medium text-muted-foreground">{(cfg.owner ?? "?").split(" ").map((w: string) => w[0]).join("").slice(0, 2).toUpperCase()}</span>
             </div>
@@ -654,7 +654,6 @@ function ProviderCredentialsPage() {
   const active = items.filter(c => c.is_active).length;
   const mfaMissing = items.filter(c => c.config.mfa_enabled !== "true").length;
   const updatedThisWeek = items.filter(c => c.created_at && Date.now() - new Date(c.created_at).getTime() < 7 * 86400000).length;
-  const expiring = 2; // placeholder
 
   const owners = [...new Set(items.map(c => c.config.owner).filter(Boolean))];
   const providers = [...new Set(items.map(c => c.provider))];
@@ -679,14 +678,14 @@ function ProviderCredentialsPage() {
           description="Secure inventory of cloud provider login URLs, usernames, and protected credentials"
           actions={
             <button onClick={() => setEditCred("new")}
-              className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-4 py-[9px] text-[13px] font-medium text-primary-foreground hover:opacity-90">
+              className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-[13px] font-medium text-primary-foreground hover:opacity-90">
               <Plus className="size-3.5" /> Add credential
             </button>
           }
         />
 
         {/* Credential type tabs */}
-        <div className="mb-3.5 flex w-fit gap-0.5 rounded-lg bg-muted p-[3px]">
+        <div className="mb-4 flex w-fit gap-0.5 rounded-lg bg-muted p-1">
           {([["all", "All credentials"], ["login", "Login credentials"], ["api", "API credentials"]] as [string, string][]).map(([v, l]) => {
             let count: number;
             if (v === "all") count = items.length;
@@ -694,7 +693,7 @@ function ProviderCredentialsPage() {
             else count = items.filter(isApiCred).length;
             return (
               <button key={v} onClick={() => setCredType(v as "all" | "login" | "api")}
-                className={`cursor-pointer rounded-lg px-4 py-[7px] text-xs font-medium transition-colors ${credType === v ? "bg-surface text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+                className={`cursor-pointer rounded-lg px-4 py-2 text-xs font-medium transition-colors ${credType === v ? "bg-surface text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
                 {l}
                 <span className={`ml-1.5 rounded-full px-1.5 py-px text-[11px] font-medium ${credType === v ? "bg-muted text-foreground" : "bg-muted text-foreground/70"}`}>
                   {count}
@@ -717,12 +716,11 @@ function ProviderCredentialsPage() {
         </div>
 
         {/* KPI cards */}
-        <div className="mb-5 grid grid-cols-5 gap-3">
+        <div className="mb-5 grid grid-cols-4 gap-3">
           <KpiCard label="Total providers" value={total} sub="All connected" />
           <KpiCard label="Active credentials" value={active} sub={`${total ? Math.round(active/total*100) : 0}% active`} />
           <KpiCard label="MFA missing" value={mfaMissing} sub="Require attention" />
           <KpiCard label="Updated this week" value={updatedThisWeek} sub="Last 7 days" />
-          <KpiCard label="Expiring passwords" value={expiring} sub="Within 30 days" />
         </div>
 
         {/* Table */}

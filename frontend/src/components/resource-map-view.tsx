@@ -103,7 +103,7 @@ function ResourceNode({ data, selected }: NodeProps<Node<RmNodeData>>) {
         style={{ background: color, width: 8, height: 8, border: "2px solid var(--color-card)", top: -5 }} />
 
       {/* Category label */}
-      <div style={{ fontSize: 11, lineHeight: "14px", fontWeight: 600, color, marginBottom: 6 }}>
+      <div style={{ fontSize: 11, lineHeight: "14px", fontWeight: 500, color, marginBottom: 6 }}>
         {CAT_LABEL[cat] ?? String(data.label)}
       </div>
 
@@ -113,7 +113,7 @@ function ResourceNode({ data, selected }: NodeProps<Node<RmNodeData>>) {
           <NodeIcon cat={cat} size={15} />
         </div>
         <div style={{ minWidth: 0, flex: 1 }}>
-          <div style={{ fontSize: 12, fontWeight: 600, color: "var(--color-foreground)", lineHeight: 1.3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <div style={{ fontSize: 12, fontWeight: 500, color: "var(--color-foreground)", lineHeight: 1.3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {String(data.name)}
           </div>
           {data.meta && (
@@ -127,7 +127,7 @@ function ResourceNode({ data, selected }: NodeProps<Node<RmNodeData>>) {
       {/* Status + details */}
       <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
         {data.status && (
-          <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, lineHeight: "14px", fontWeight: 600, color: sColor }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, lineHeight: "14px", fontWeight: 500, color: sColor }}>
             <div style={{ width: 6, height: 6, borderRadius: "50%", background: sColor }} />
             {String(data.status)}
           </div>
@@ -167,16 +167,16 @@ export function PropsPanel({ node, serverId }: Readonly<{ node: Node | null; ser
           <NodeIcon cat={cat} size={18} />
         </div>
         <div style={{ minWidth: 0, flex: 1 }}>
-          <div style={{ fontSize: 11, fontWeight: 600, color, marginBottom: 2 }}>
+          <div style={{ fontSize: 11, fontWeight: 500, color, marginBottom: 2 }}>
             {CAT_LABEL[cat] ?? String(d.label)}
           </div>
-          <div style={{ fontSize: 13, fontWeight: 600, color: "var(--color-foreground)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <div style={{ fontSize: 13, fontWeight: 500, color: "var(--color-foreground)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {String(d.name)}
           </div>
           {d.status && (
             <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4 }}>
               <div style={{ width: 6, height: 6, borderRadius: "50%", background: sColor }} />
-              <span style={{ fontSize: 11, fontWeight: 600, color: sColor, textTransform: "capitalize" }}>{String(d.status)}</span>
+              <span style={{ fontSize: 11, fontWeight: 500, color: sColor, textTransform: "capitalize" }}>{String(d.status)}</span>
             </div>
           )}
         </div>

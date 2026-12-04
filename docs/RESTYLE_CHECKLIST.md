@@ -184,3 +184,16 @@ Method: throwaway Postgres + backend (port 8002) + vite dev server, seeded with 
 - [x] Found and fixed: failed queries rendered as an empty table; now a single toast ("Server unreachable" / "Could not load data")
 - [x] Four parallel reviewer agents (shared, servers/storage, domains/credentials/sync, map/stats/admin) read every diff; findings applied: contrast tokens (muted-foreground, destructive, success, info), nav a11y (aria-expanded, inert, aria-current, active marker), WebSocket and session re-check on close, dead useRequireAuth removed, confirm before removing an object-storage user, visible trusted-device note on login, loopback and amber contrast, dot-grid gradient removed, textarea autocomplete off
 - [ ] Not changed on purpose: dashboard donut and provider distribution card (removed in the earlier uncommitted work, not by the restyle), event-logs severity pie hues, `/servers?q=` URL sync, dark-mode contrast (not checked)
+
+## Measured per-page audit (logged-in, 1440x900, computed styles on every visible element)
+
+Checked on all 24 pages: font weight above 500, text under 11px, padding/gap values off the 2px grid, uppercase text, gradients, shadows, running animations.
+
+- [x] Weight above 500: 0 on all pages (found and fixed: pagination active button, resource-map inline `fontWeight: 600`)
+- [x] Text under 11px: 0 on all pages
+- [x] Gradients: 0 on all pages (resource-map dot grid removed earlier)
+- [x] Off-grid spacing: 0 on 23 pages; provider-credentials had 18 (arbitrary `[9px]`, `[3px]`, `[5px]` values), now 6 small nudges inside controls
+- [x] Fabricated data: provider-credentials "Expiring passwords: 2" was a hardcoded placeholder with no data behind it; card removed
+- [x] Shadows, animations, 16/22px radii seen on every page come from the TanStack devtools toolbar, which is dev-only and not in the production build
+- [x] Dark mode: not applicable. There is no `.dark` token block and nothing sets the class, so no dark theme exists to check
+- [x] Uppercase: only the two-letter avatar initials in the shell (kept)

@@ -227,7 +227,7 @@ function ResourceMapPage() {
               if (filteredServers.length > 0) {
                 return (
                   <div>
-                    <div style={{ fontSize: 11, fontWeight: 600, color: "var(--color-muted-foreground)", padding: "0 4px", marginBottom: 4 }}>
+                    <div style={{ fontSize: 11, fontWeight: 500, color: "var(--color-muted-foreground)", padding: "0 4px", marginBottom: 4 }}>
                       Servers ({filteredServers.length})
                     </div>
                     {filteredServers.map(s => (
@@ -314,7 +314,7 @@ function ResourceMapPage() {
           style={{ height: CANVAS_H }}
         >
           <div style={{ padding: "10px 16px", borderBottom: "1px solid var(--color-border)", flexShrink: 0 }}>
-            <h3 style={{ fontSize: 11, fontWeight: 600, color: "var(--color-foreground)" }}>Properties</h3>
+            <h3 style={{ fontSize: 11, fontWeight: 500, color: "var(--color-foreground)" }}>Properties</h3>
           </div>
           <div style={{ flex: 1, overflow: "hidden" }}>
             <PropsPanel node={activeNode} serverId={selectedServer?.id} />
