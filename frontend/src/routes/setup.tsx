@@ -94,13 +94,13 @@ function SetupPage() {
           <div className="mx-auto mb-4 flex size-10 items-center justify-center rounded-lg bg-primary text-primary-foreground">
             <Server className="size-5" />
           </div>
-          <h1 className="text-2xl font-semibold text-foreground">Initial administrator setup</h1>
+          <h1 className="text-2xl font-medium text-foreground">Initial administrator setup</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             Create the first operator account for this instance
           </p>
         </div>
 
-        <div className="rounded-xl border border-border bg-surface p-8">
+        <div className="rounded-lg border border-border bg-surface p-8">
           {statusMessage ? (
             <div className="text-sm text-muted-foreground">{statusMessage}</div>
           ) : (
