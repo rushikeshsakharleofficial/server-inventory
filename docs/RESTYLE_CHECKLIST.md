@@ -145,7 +145,7 @@ Rule: one page per commit, deploy after each, verify live before the next.
 - Page-specific: Chart rules: one accent, muted grid
 - [ ] Common checklist above done
 
-### [ ] Event logs
+### [x] Event logs
 - File: `frontend/src/routes/_app.event-logs.tsx`
 - [ ] Common checklist above done
 
