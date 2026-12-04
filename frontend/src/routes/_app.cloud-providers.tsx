@@ -150,8 +150,8 @@ function CredentialsPage() {
   return (
     <div className="p-6 space-y-4">
       <PageHeader
-        title="Cloud Providers"
-        description="API keys used to discover and sync resources from your cloud providers."
+        title="Cloud providers"
+        description="API keys used to discover and sync resources from your cloud providers"
         actions={
           <button
             onClick={() => setOpen(true)}
@@ -195,7 +195,7 @@ function CredentialsPage() {
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-medium truncate">{c.name}</span>
                 <span
-                  className={`text-[10px] ${c.is_active ? "text-emerald-600" : "text-muted-foreground"}`}
+                  className={`text-[11px] ${c.is_active ? "text-emerald-600" : "text-muted-foreground"}`}
                 >
                   {c.is_active ? "Connected" : "Disabled"}
                 </span>
@@ -237,7 +237,7 @@ function CredentialsPage() {
         <Card className="py-12">
           <EmptyState
             title="No credentials yet"
-            description="Connect a cloud provider to start discovering servers."
+            description="Connect a cloud provider to start discovering servers"
             action={
               <button
                 onClick={() => setOpen(true)}
@@ -313,7 +313,7 @@ function EditCredentialDialog({
       className="w-full max-w-md bg-surface rounded-lg ring-1 ring-border shadow-2xl flex flex-col max-h-[90vh]"
     >
         <div className="p-4 border-b border-border shrink-0">
-          <h3 className="text-sm font-semibold">
+          <h3 className="text-sm font-medium">
             Edit credential — {cred.provider}
           </h3>
         </div>
@@ -325,7 +325,7 @@ function EditCredentialDialog({
           }}
         >
           <div>
-            <label htmlFor="edit-cred-name" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">
+            <label htmlFor="edit-cred-name" className="text-[11px] font-medium text-muted-foreground ">
               Name
             </label>
             <input
@@ -353,7 +353,7 @@ function EditCredentialDialog({
             }
             return (
               <div key={f}>
-                <label htmlFor={fieldId} className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">
+                <label htmlFor={fieldId} className="text-[11px] font-medium text-muted-foreground ">
                   {f.replaceAll("_", " ")}
                 </label>
                 {(() => {
@@ -449,7 +449,7 @@ function NewCredentialDialog({ onClose }: Readonly<{ onClose: () => void }>) {
       className="w-full max-w-md bg-surface rounded-lg ring-1 ring-border shadow-2xl"
     >
         <div className="p-4 border-b border-border">
-          <h3 className="text-sm font-semibold">Add cloud credential</h3>
+          <h3 className="text-sm font-medium">Add cloud credential</h3>
         </div>
         <form
           className="p-4 space-y-3"
@@ -459,7 +459,7 @@ function NewCredentialDialog({ onClose }: Readonly<{ onClose: () => void }>) {
           }}
         >
           <fieldset className="m-0 p-0 border-0">
-            <legend className="p-0 text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">
+            <legend className="p-0 text-[11px] font-medium text-muted-foreground ">
               Provider
             </legend>
             <div className="mt-1 grid grid-cols-4 gap-2">
@@ -475,7 +475,7 @@ function NewCredentialDialog({ onClose }: Readonly<{ onClose: () => void }>) {
                     setProvider(p.id);
                     setValues({});
                   }}
-                  className={`flex flex-col items-center gap-1 p-2 rounded-md border text-[10px] transition-colors ${
+                  className={`flex flex-col items-center gap-1 p-2 rounded-md border text-[11px] transition-colors ${
                     provider === p.id
                       ? "border-primary bg-primary/5 text-primary"
                       : "border-border hover:border-muted-foreground/40 text-muted-foreground"
@@ -505,7 +505,7 @@ function NewCredentialDialog({ onClose }: Readonly<{ onClose: () => void }>) {
             </div>
           </fieldset>
           <div>
-            <label htmlFor="new-cred-name" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">
+            <label htmlFor="new-cred-name" className="text-[11px] font-medium text-muted-foreground ">
               Name
             </label>
             <input
@@ -521,7 +521,7 @@ function NewCredentialDialog({ onClose }: Readonly<{ onClose: () => void }>) {
             const fieldId = `new-cred-field-${f}`;
             return (
             <div key={f}>
-              <label htmlFor={fieldId} className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">
+              <label htmlFor={fieldId} className="text-[11px] font-medium text-muted-foreground ">
                 {f.replaceAll("_", " ")}
               </label>
               {(() => {

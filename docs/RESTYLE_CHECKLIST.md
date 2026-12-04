@@ -107,7 +107,7 @@ Rule: one page per commit, deploy after each, verify live before the next.
 - File: `frontend/src/routes/_app.domain-credentials.tsx`
 - [ ] Common checklist above done
 
-### [ ] Cloud providers
+### [x] Cloud providers
 - File: `frontend/src/routes/_app.cloud-providers.tsx`
 - Page-specific: Provider logos stay; no colored tiles behind them
 - [ ] Common checklist above done
