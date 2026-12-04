@@ -1,4 +1,3 @@
-import { useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { api, tokenStore, userStore, type StoredUser } from "./api";
 
@@ -13,15 +12,6 @@ export function useCurrentUser(): StoredUser | null {
     return () => globalThis.removeEventListener("storage", onStorage);
   }, []);
   return user;
-}
-
-export function useRequireAuth() {
-  const router = useRouter();
-  useEffect(() => {
-    if (globalThis.window !== undefined && !tokenStore.get()) {
-      router.navigate({ to: "/login" });
-    }
-  }, [router]);
 }
 
 export function logout() {

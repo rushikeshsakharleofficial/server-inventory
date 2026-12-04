@@ -168,7 +168,7 @@ function DomainCredentialsPage() {
                   {c.name}
                 </a>
                 <span
-                  className={`text-[11px] ${c.is_active ? "text-emerald-600" : "text-muted-foreground"}`}
+                  className={`text-[11px] ${c.is_active ? "text-success" : "text-muted-foreground"}`}
                 >
                   {c.is_active ? "Connected" : "Disabled"}
                 </span>

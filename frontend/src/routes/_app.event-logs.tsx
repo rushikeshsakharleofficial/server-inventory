@@ -161,7 +161,7 @@ function EventDetails({ event, onClose, onUpdate }: Readonly<{
             <div className="text-[11px] font-medium text-muted-foreground mb-1.5">Tags</div>
             <div className="flex flex-wrap gap-1.5">
               {event.tags.map(t => (
-                <span key={t} className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-muted text-muted-foreground">{t}</span>
+                <span key={t} className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-muted text-foreground">{t}</span>
               ))}
             </div>
           </div>

@@ -201,7 +201,7 @@ function LoginPage() {
                       onChange={(e) => setRememberMe(e.target.checked)}
                       className="size-4 shrink-0 cursor-pointer accent-primary"
                     />
-                    <span className="text-xs text-muted-foreground" title="Only use this on trusted devices">Keep me signed in on this device</span>
+                    <span className="text-xs text-muted-foreground">Keep me signed in on this device. Only use this on trusted devices.</span>
                   </label>
                 </div>
               </>

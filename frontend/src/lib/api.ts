@@ -57,8 +57,9 @@ export const userStore = {
 // The profile flag in localStorage can outlive the HttpOnly cookie (expiry, logout elsewhere,
 // server restart), so route guards ask the server once per page load.
 let sessionCheck: Promise<boolean> | null = null;
-export function hasValidSession(): Promise<boolean> {
+export function hasValidSession(force = false): Promise<boolean> {
   if (!tokenStore.get()) return Promise.resolve(false);
+  if (force) sessionCheck = null;
   sessionCheck ??= fetch(`${API_BASE}/api/auth/me`, {
     credentials: "include",
     headers: { "X-Requested-With": "sic", Accept: "application/json" },

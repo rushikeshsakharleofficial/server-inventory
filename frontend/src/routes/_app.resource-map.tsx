@@ -31,7 +31,7 @@ function MapSkeleton() {
   ];
   return (
     <div className="w-full h-full relative overflow-hidden"
-      style={{ background: "var(--color-background)", backgroundImage: "radial-gradient(#dbe2ea 1px, transparent 1px)", backgroundSize: "20px 20px" }}>
+      style={{ background: "var(--color-background)" }}>
       <svg className="absolute inset-0 pointer-events-none" style={{ width: "100%", height: "100%" }}>
         <line x1={190} y1={80} x2={320} y2={160} stroke="var(--color-border)" strokeWidth={2} strokeDasharray="6 4" />
         <line x1={180} y1={210} x2={320} y2={165} stroke="var(--color-border)" strokeWidth={2} strokeDasharray="6 4" />

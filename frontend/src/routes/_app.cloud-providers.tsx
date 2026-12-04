@@ -195,7 +195,7 @@ function CredentialsPage() {
               <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-medium truncate">{c.name}</span>
                 <span
-                  className={`text-[11px] ${c.is_active ? "text-emerald-600" : "text-muted-foreground"}`}
+                  className={`text-[11px] ${c.is_active ? "text-success" : "text-muted-foreground"}`}
                 >
                   {c.is_active ? "Connected" : "Disabled"}
                 </span>

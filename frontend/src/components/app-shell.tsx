@@ -183,6 +183,7 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
             <div key={group.group} className="mb-6 last:mb-0">
               <button
                 type="button"
+                aria-expanded={isOpen}
                 onClick={() => toggleGroup(group.group)}
                 className={`w-full flex items-center justify-between px-2 pb-2 text-xs text-muted-foreground whitespace-nowrap transition-opacity duration-150 ${collapsed ? "opacity-0 -translate-x-2 h-0 overflow-hidden pointer-events-none" : "opacity-100 translate-x-0"}`}
               >
@@ -192,6 +193,7 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
                 />
               </button>
               <div
+                inert={!collapsed && !isOpen ? true : undefined}
                 className={`space-y-0.5 overflow-hidden transition-opacity duration-150 ${!collapsed && !isOpen ? "max-h-0 opacity-0" : "max-h-[1000px] opacity-100"}`}
               >
                 {group.items.map((it) => {
@@ -207,11 +209,12 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
                       key={it.to}
                       to={it.to}
                       title={collapsed ? it.label : undefined}
+                      aria-current={active ? "page" : undefined}
                       className={[
-                        "flex h-8 items-center w-full text-sm rounded-md transition-colors duration-150",
+                        "relative flex h-8 items-center w-full text-sm rounded-md transition-colors duration-150",
                         collapsed ? "justify-center px-0" : "gap-2 px-2",
                         active
-                          ? "bg-muted text-foreground font-medium"
+                          ? "bg-muted text-foreground font-medium before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-full before:bg-foreground"
                           : "text-muted-foreground hover:bg-muted hover:text-foreground",
                       ].join(" ")}
                     >
@@ -226,7 +229,7 @@ export function AppShell({ children }: Readonly<{ children: ReactNode }>) {
                       )}
                       {!collapsed && count !== undefined && (
                         <span
-                          className={`text-xs font-mono tabular-nums text-muted-foreground`}
+                          className={`text-xs font-mono tabular-nums text-foreground/70`}
                         >
                           {count}
                         </span>

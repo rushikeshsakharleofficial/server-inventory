@@ -268,7 +268,7 @@ function ApiKeysPage() {
                 e.stopPropagation();
                 if (await confirmAsync(`Revoke "${k.name}"? This cannot be undone.`)) revoke.mutate(k.id);
               }}
-              className="px-2 py-1.5 text-xs font-medium hover:bg-muted rounded-md text-amber-600"
+              className="px-2 py-1.5 text-xs font-medium hover:bg-muted rounded-md text-destructive"
               title="Revoke"
             >
               Revoke

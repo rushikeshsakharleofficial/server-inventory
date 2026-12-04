@@ -180,4 +180,7 @@ Method: throwaway Postgres + backend (port 8002) + vite dev server, seeded with 
 - [x] No uncaught JS errors on any page; only 404s for the unset logo and favicon
 - [x] Horizontal overflow at 1024px: 0 on all pages (api-keys had 89px, fixed with `minmax(0,1fr)`)
 - [x] Fixed while verifying: server names and region cells wrapping, tinted OS pills now quiet text, dashboard bars too thin
-- [ ] Not done: per-page hand redesign beyond shared styles, baseline before-screenshots, empty and error state captures
+- [x] Baseline before-screenshots of all 24 pages (tag state plus saved worktree patch), after-screenshots, empty states (fresh DB) and API-error states (500 injected) captured
+- [x] Found and fixed: failed queries rendered as an empty table; now a single toast ("Server unreachable" / "Could not load data")
+- [x] Four parallel reviewer agents (shared, servers/storage, domains/credentials/sync, map/stats/admin) read every diff; findings applied: contrast tokens (muted-foreground, destructive, success, info), nav a11y (aria-expanded, inert, aria-current, active marker), WebSocket and session re-check on close, dead useRequireAuth removed, confirm before removing an object-storage user, visible trusted-device note on login, loopback and amber contrast, dot-grid gradient removed, textarea autocomplete off
+- [ ] Not changed on purpose: dashboard donut and provider distribution card (removed in the earlier uncommitted work, not by the restyle), event-logs severity pie hues, `/servers?q=` URL sync, dark-mode contrast (not checked)

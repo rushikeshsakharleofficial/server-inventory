@@ -31,7 +31,7 @@ const TYPE_STYLES: Record<string, string> = {
   ipv4: "bg-emerald-50 text-emerald-700 border-emerald-200",
   ipv6: "bg-blue-50 text-blue-700 border-blue-200",
   "link-local": "bg-yellow-50 text-yellow-700 border-yellow-200",
-  loopback: "bg-zinc-100 text-zinc-500 border-zinc-200",
+  loopback: "bg-zinc-100 text-zinc-600 border-zinc-200",
 };
 
 const FIELDS = [

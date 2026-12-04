@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, type Page, type ObjectStorage, type ObjectStorageUser } from "@/lib/api";
-import { Card, PageHeader, ProviderBadge, StatusPill, EmptyState } from "@/components/ui-bits";
+import { Card, PageHeader, ProviderBadge, StatusPill, EmptyState, confirmAsync } from "@/components/ui-bits";
 import { SmartTable, type SmartTableColumn } from "@/components/SmartTable";
 import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
@@ -57,7 +57,7 @@ export function UsersPanel({ store, onClose }: { store: ObjectStorage; onClose: 
                   {u.used_gb ?? 0} GB
                   {u.quota_gb ? <div className="h-1.5 w-24 bg-muted rounded"><div className={`h-full rounded ${pct >= 90 ? "bg-destructive" : "bg-primary"}`} style={{ width: `${pct}%` }} /></div> : null}
                 </td>
-                <td className="text-right"><button className="text-destructive disabled:opacity-60" disabled={!ready} onClick={() => save.mutate(users.filter((x) => x.username !== u.username))}>Remove</button></td>
+                <td className="text-right"><button className="text-destructive disabled:opacity-60" disabled={!ready} onClick={async () => { if (await confirmAsync(`Remove ${u.username}?`)) save.mutate(users.filter((x) => x.username !== u.username)); }}>Remove</button></td>
               </tr>
             );
           })}

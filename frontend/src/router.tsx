@@ -10,7 +10,7 @@ export const getRouter = () => {
     queryCache: new QueryCache({
       onError: (error, query) => {
         if (error instanceof ApiError && error.status === 401) return; // login redirect handles it
-        toast.error(error.message || "Request failed", { id: JSON.stringify(query.queryKey) });
+        toast.error(error instanceof ApiError ? `Could not load data: ${error.message}` : "Server unreachable", { id: "api-error" });
       },
     }),
     defaultOptions: {

@@ -519,8 +519,8 @@ export function AdvancedFilter({
           <SlidersHorizontal className="size-3.5" />
           Filters
           {active && (
-            <span className="bg-primary text-primary-foreground rounded-full px-1.5 text-[11px] font-medium leading-4">
-              !
+            <span aria-label="Filters active" className="bg-primary text-primary-foreground rounded-full px-1.5 text-[11px] font-medium leading-4">
+              on
             </span>
           )}
         </button>

@@ -173,7 +173,7 @@ function SshSyncDialog({ serverId, lastCredentialId, onClose, onDone }: Readonly
               <button
                 onClick={() => trustKey.mutate()}
                 disabled={trustKey.isPending}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium bg-amber-500 text-white rounded hover:bg-amber-600 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium bg-amber-700 text-white rounded hover:bg-amber-800 disabled:opacity-50"
               >
                 <ShieldCheck className="size-3" />
                 {trustKey.isPending ? "Trusting…" : "Trust & Sync"}
@@ -311,7 +311,7 @@ function SshInfoSection({ sshInfo }: Readonly<{ sshInfo: Record<string, unknown>
                   else if (isV6) type = "IPv6";
                   else type = "IPv4";
                   let badgeClass: string;
-                  if (isLoopback) badgeClass = "bg-zinc-100 text-zinc-500 border-zinc-200";
+                  if (isLoopback) badgeClass = "bg-zinc-100 text-zinc-600 border-zinc-200";
                   else if (isLink) badgeClass = "bg-yellow-50 text-yellow-700 border-yellow-200";
                   else if (isV6) badgeClass = "bg-blue-50 text-blue-700 border-blue-200";
                   else badgeClass = "bg-emerald-50 text-emerald-700 border-emerald-200";
@@ -517,6 +517,7 @@ function ServerDetailPage() {
           </button>
           <button
             onClick={async () => { if (await confirmAsync(`Delete ${server.name}?`)) del.mutate(); }}
+            aria-label={`Delete ${server.name}`}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm border border-destructive/30 text-destructive rounded-md hover:bg-destructive/10"
           >
             <Trash2 className="size-3.5" />

@@ -449,7 +449,7 @@ function Field({ label, children }: Readonly<{ label: string; children: React.Re
   return (
     <div>
       <label className="mb-[5px] block text-[11px] font-medium text-foreground">{label}</label>
-      <div className="text-[13px] [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-border [&_input]:bg-surface [&_input]:px-2.5 [&_input]:py-2 [&_input]:text-[13px] [&_input]:text-foreground [&_input]:outline-none [&_input:focus]:ring-1 [&_input:focus]:ring-ring [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-border [&_select]:bg-surface [&_select]:px-2.5 [&_select]:py-2 [&_select]:text-[13px] [&_select]:text-foreground [&_select]:outline-none [&_select:focus]:ring-1 [&_select:focus]:ring-ring [&_textarea]:w-full [&_textarea]:rounded-lg [&_textarea]:border [&_textarea]:border-border [&_textarea]:bg-surface [&_textarea]:px-2.5 [&_textarea]:py-2 [&_textarea]:text-[13px] [&_textarea]:text-foreground [&_textarea]:outline-none [&_textarea:focus]:ring-1 [&_textarea:focus]:ring-ring [&_textarea]:resize-y">{children}</div>
+      <div className="text-[13px] [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-border [&_input]:bg-surface [&_input]:px-2.5 [&_input]:py-2 [&_input]:text-[13px] [&_input]:text-foreground [&_input]:outline-none [&_input:focus]:ring-2 [&_input:focus]:ring-ring [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-border [&_select]:bg-surface [&_select]:px-2.5 [&_select]:py-2 [&_select]:text-[13px] [&_select]:text-foreground [&_select]:outline-none [&_select:focus]:ring-1 [&_select:focus]:ring-ring [&_textarea]:w-full [&_textarea]:rounded-lg [&_textarea]:border [&_textarea]:border-border [&_textarea]:bg-surface [&_textarea]:px-2.5 [&_textarea]:py-2 [&_textarea]:text-[13px] [&_textarea]:text-foreground [&_textarea]:outline-none [&_textarea:focus]:ring-1 [&_textarea:focus]:ring-ring [&_textarea]:resize-y">{children}</div>
     </div>
   );
 }
@@ -696,7 +696,7 @@ function ProviderCredentialsPage() {
               <button key={v} onClick={() => setCredType(v as "all" | "login" | "api")}
                 className={`cursor-pointer rounded-lg px-4 py-[7px] text-xs font-medium transition-colors ${credType === v ? "bg-surface text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
                 {l}
-                <span className={`ml-1.5 rounded-full px-1.5 py-px text-[11px] font-medium ${credType === v ? "bg-muted text-foreground" : "bg-border text-muted-foreground"}`}>
+                <span className={`ml-1.5 rounded-full px-1.5 py-px text-[11px] font-medium ${credType === v ? "bg-muted text-foreground" : "bg-muted text-foreground/70"}`}>
                   {count}
                 </span>
               </button>

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
-import { API_BASE, tokenStore } from "./api";
+import { API_BASE, hasValidSession, tokenStore } from "./api";
 
 const WS_BASE = API_BASE.replace(/^https/, "wss").replace(/^http/, "ws");
 
@@ -60,8 +60,7 @@ export function useAppWebSocket() {
     const gen = genRef.current;
 
     function connect(gen: number) {
-      const token = tokenStore.get();
-      if (!token || unmountedRef.current) return;
+      if (!tokenStore.get() || unmountedRef.current) return;
 
       const ws = new WebSocket(`${WS_BASE}/ws`); // Fix 1 — no token in URL
       wsRef.current = ws;
@@ -146,6 +145,10 @@ export function useAppWebSocket() {
         _wsListener?.(false); // Fix 5
         wsRef.current = null;
         if (unmountedRef.current || gen !== genRef.current) return; // Fix 6
+        // A rejected handshake looks like any other close; ask the server whether the session died.
+        hasValidSession(true).then((ok) => {
+          if (!ok && globalThis.location.pathname !== "/login") globalThis.location.assign("/login");
+        });
         setTimeout(scheduleReconnect, delayRef.current);
         delayRef.current = Math.min(delayRef.current * 2, MAX_RECONNECT_DELAY_MS);
       };

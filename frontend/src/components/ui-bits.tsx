@@ -267,7 +267,7 @@ export function ProviderBadge({ provider }: Readonly<{ provider: string }>) {
         />
       ) : (
         <div
-          className={`size-5 bg-secondary rounded-sm flex items-center justify-center text-[9px] font-medium ${color}`}
+          className={`size-5 bg-secondary rounded-sm flex items-center justify-center text-[11px] font-medium ${color}`}
         >
           {short}
         </div>

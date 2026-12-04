@@ -235,7 +235,7 @@ function SshDialog({ onClose, credential }: Readonly<{ onClose: () => void; cred
         ) : (
           <div>
             <Label>Private key</Label>
-            <textarea
+            <textarea spellCheck={false} autoComplete="off"
               required={!isEdit}
               rows={5}
               value={privateKey}

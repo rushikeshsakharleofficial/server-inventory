@@ -50,7 +50,7 @@ function GroupDialog({ group, onClose }: Readonly<{ group?: ServerGroup; onClose
   });
 
   return (
-    <Modal onClose={onClose} className="w-full max-w-md bg-surface rounded-lg ring-1 ring-border shadow-2xl">
+    <Modal onClose={onClose} className="w-full max-w-md bg-surface rounded-lg ring-1 ring-border shadow-lg">
       <div className="p-4 border-b border-border">
         <h3 className="text-sm font-medium">{group ? `Edit group — ${group.name}` : "New server group"}</h3>
       </div>
@@ -101,7 +101,7 @@ function MembersDialog({ group, onClose }: Readonly<{ group: ServerGroup; onClos
   });
 
   return (
-    <Modal onClose={onClose} className="w-full max-w-lg bg-surface rounded-lg ring-1 ring-border shadow-2xl flex flex-col max-h-[85vh]">
+    <Modal onClose={onClose} className="w-full max-w-lg bg-surface rounded-lg ring-1 ring-border shadow-lg flex flex-col max-h-[85vh]">
       <div className="p-4 border-b border-border shrink-0">
         <h3 className="text-sm font-medium">Members — {group.name}</h3>
         <p className="text-xs text-muted-foreground mt-0.5">Select every server that belongs to this group. Saving replaces the full membership list.</p>
