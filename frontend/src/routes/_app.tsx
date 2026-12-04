@@ -1,11 +1,11 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { AppShell } from "@/components/app-shell";
-import { tokenStore } from "@/lib/api";
+import { hasValidSession } from "@/lib/api";
 import { Toaster } from "@/components/ui/sonner";
 
 export const Route = createFileRoute("/_app")({
-  beforeLoad: () => {
-    if (globalThis.window !== undefined && !tokenStore.get()) {
+  beforeLoad: async () => {
+    if (globalThis.window !== undefined && !(await hasValidSession())) {
       throw redirect({ to: "/login" });
     }
   },

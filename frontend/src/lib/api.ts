@@ -54,6 +54,26 @@ export const userStore = {
   set: (u: StoredUser) => localStorage.setItem(USER_KEY, JSON.stringify(u)),
 };
 
+// The profile flag in localStorage can outlive the HttpOnly cookie (expiry, logout elsewhere,
+// server restart), so route guards ask the server once per page load.
+let sessionCheck: Promise<boolean> | null = null;
+export function hasValidSession(): Promise<boolean> {
+  if (!tokenStore.get()) return Promise.resolve(false);
+  sessionCheck ??= fetch(`${API_BASE}/api/auth/me`, {
+    credentials: "include",
+    headers: { "X-Requested-With": "sic", Accept: "application/json" },
+  })
+    .then((r) => {
+      if (r.status === 401) {
+        tokenStore.clear();
+        sessionCheck = null; // a later login in this page load must re-check
+      }
+      return r.status !== 401;
+    })
+    .catch(() => true); // API unreachable: do not bounce to login, pages show their own errors
+  return sessionCheck;
+}
+
 export class ApiError extends Error {
   status: number;
   body: unknown;
