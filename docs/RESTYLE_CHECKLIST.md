@@ -112,7 +112,7 @@ Rule: one page per commit, deploy after each, verify live before the next.
 - Page-specific: Provider logos stay; no colored tiles behind them
 - [ ] Common checklist above done
 
-### [ ] Provider credentials
+### [x] Provider credentials
 - File: `frontend/src/routes/_app.provider-credentials.tsx`
 - Page-specific: Never show secret values; keep masking
 - [ ] Common checklist above done
