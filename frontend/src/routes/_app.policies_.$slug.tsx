@@ -36,9 +36,9 @@ function PermissionMatrix({
       <table className="w-full text-xs">
         <thead>
           <tr className="bg-surface-muted">
-            <th className="text-left px-3 py-2 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider w-40">Feature</th>
+            <th className="text-left px-3 py-2 text-[11px] font-medium text-muted-foreground w-40">Feature</th>
             {catalog.actions.map((action) => (
-              <th key={action} className="px-3 py-2 text-[10px] font-semibold text-muted-foreground uppercase tracking-wider text-center">{action}</th>
+              <th key={action} className="px-3 py-2 text-[11px] font-medium text-muted-foreground text-center">{action}</th>
             ))}
           </tr>
         </thead>
@@ -59,7 +59,7 @@ function PermissionMatrix({
                         className="accent-primary cursor-pointer size-3.5"
                       />
                     ) : (
-                      <span className="text-border text-[10px]">·</span>
+                      <span className="text-border text-[11px]">·</span>
                     )}
                   </td>
                 ))}
@@ -168,11 +168,11 @@ function PolicyEditPage() {
       {/* Group metadata */}
       <Card className="overflow-hidden">
         <div className="px-4 py-3 border-b border-border bg-surface-muted">
-          <h3 className="text-sm font-semibold">Group details</h3>
+          <h3 className="text-sm font-medium">Group details</h3>
         </div>
         <div className="p-4 space-y-4 max-w-lg">
           <div>
-            <label htmlFor="policy-name" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">Name</label>
+            <label htmlFor="policy-name" className="text-[11px] font-medium text-muted-foreground ">Name</label>
             <input
               id="policy-name"
               value={name}
@@ -181,7 +181,7 @@ function PolicyEditPage() {
             />
           </div>
           <div>
-            <label htmlFor="policy-description" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">Description</label>
+            <label htmlFor="policy-description" className="text-[11px] font-medium text-muted-foreground ">Description</label>
             <input
               id="policy-description"
               value={description}
@@ -215,8 +215,8 @@ function PolicyEditPage() {
       {catalog && (
         <Card className={`overflow-hidden ${isSuperAdmin ? "opacity-50 pointer-events-none" : ""}`}>
           <div className="px-4 py-3 border-b border-border bg-surface-muted flex items-center justify-between">
-            <h3 className="text-sm font-semibold">Permissions</h3>
-            <span className="text-[10px] text-muted-foreground">
+            <h3 className="text-sm font-medium">Permissions</h3>
+            <span className="text-[11px] text-muted-foreground">
               {isSuperAdmin ? "Ignored — super admin grants all" : `${Object.values(permissions).reduce((n, acts) => n + acts.length, 0)} grants`}
             </span>
           </div>

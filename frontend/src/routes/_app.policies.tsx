@@ -33,14 +33,14 @@ function PoliciesPage() {
   return (
     <div className="p-6 space-y-6">
       <PageHeader
-        title="IAM Policies"
-        description="Permission matrix per group and user."
+        title="IAM policies"
+        description="Permission matrix per group and user"
         actions={
           <Link
             to="/users-groups"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-primary text-primary-foreground rounded-md hover:bg-primary/90"
           >
-            <Plus className="size-3.5" /> New Group
+            <Plus className="size-3.5" /> New group
           </Link>
         }
       />
@@ -56,11 +56,11 @@ function PoliciesPage() {
       {/* Groups grid */}
       <section className="space-y-2">
         <div className="flex items-center gap-2">
-          <h2 className="text-sm font-semibold">Groups</h2>
+          <h2 className="text-sm font-medium">Groups</h2>
           <span className="text-[11px] bg-muted px-1.5 py-0.5 rounded border border-border text-muted-foreground">{filteredGroups.length}</span>
         </div>
         {filteredGroups.length === 0 ? (
-          <Card className="py-10"><EmptyState title="No groups match." description="Create one on the Users & Groups page." /></Card>
+          <Card className="py-10"><EmptyState title="No groups match" description="Create one on the Users & groups page" /></Card>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {filteredGroups.map((g) => (
@@ -73,11 +73,11 @@ function PoliciesPage() {
       {/* Users grid */}
       <section className="space-y-2">
         <div className="flex items-center gap-2">
-          <h2 className="text-sm font-semibold">Users</h2>
+          <h2 className="text-sm font-medium">Users</h2>
           <span className="text-[11px] bg-muted px-1.5 py-0.5 rounded border border-border text-muted-foreground">{filteredUsers.length}</span>
         </div>
         {filteredUsers.length === 0 ? (
-          <Card className="py-10"><EmptyState title="No users match." description="Add one on the Users & Groups page." /></Card>
+          <Card className="py-10"><EmptyState title="No users match" description="Add one on the Users & groups page" /></Card>
         ) : (
           <>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -110,22 +110,22 @@ function GroupCard({ group, catalog }: Readonly<{ group: Group; catalog?: Permis
     <Card className="overflow-hidden">
       <div className="px-3 py-2 border-b border-border bg-surface-muted flex items-center justify-between gap-2">
         <div className="min-w-0">
-          <div className="text-sm font-semibold truncate">{group.name}</div>
+          <div className="text-sm font-medium truncate">{group.name}</div>
           {group.description && (
             <div className="text-[11px] text-muted-foreground truncate">{group.description}</div>
           )}
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           {group.is_super_admin ? (
-            <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded border border-primary/30 font-medium">
+            <span className="text-[11px] bg-primary/10 text-primary px-1.5 py-0.5 rounded border border-primary/30 font-medium">
               Super admin
             </span>
           ) : (
-            <span className="text-[10px] bg-muted px-1.5 py-0.5 rounded border border-border text-muted-foreground">
+            <span className="text-[11px] bg-muted px-1.5 py-0.5 rounded border border-border text-muted-foreground">
               {grantCount} grants
             </span>
           )}
-          <span className="text-[10px] bg-muted px-1.5 py-0.5 rounded border border-border text-muted-foreground">
+          <span className="text-[11px] bg-muted px-1.5 py-0.5 rounded border border-border text-muted-foreground">
             {group.member_count} members
           </span>
           <Link
@@ -143,7 +143,7 @@ function GroupCard({ group, catalog }: Readonly<{ group: Group; catalog?: Permis
         {/* Feature chips */}
         <div className="flex flex-wrap gap-1">
           {visibleFeatures.map(feat => (
-            <span key={feat} className="inline-flex items-center gap-1 text-[10px] bg-muted border border-border rounded px-1.5 py-0.5">
+            <span key={feat} className="inline-flex items-center gap-1 text-[11px] bg-muted border border-border rounded px-1.5 py-0.5">
               <span className="font-mono text-muted-foreground">{feat}:</span>
               <span className="text-foreground">{(group.permissions[feat] ?? []).join(" ")}</span>
             </span>
@@ -152,7 +152,7 @@ function GroupCard({ group, catalog }: Readonly<{ group: Group; catalog?: Permis
             <span className="text-[11px] text-muted-foreground">No permissions assigned</span>
           )}
           {hiddenCount > 0 && (
-            <button onClick={() => setShowAllChips(true)} className="text-[10px] text-muted-foreground hover:text-foreground underline underline-offset-2 px-1">
+            <button onClick={() => setShowAllChips(true)} className="text-[11px] text-muted-foreground hover:text-foreground underline underline-offset-2 px-1">
               +{hiddenCount} more
             </button>
           )}
@@ -170,7 +170,7 @@ function GroupCard({ group, catalog }: Readonly<{ group: Group; catalog?: Permis
           <div className="overflow-x-auto rounded-md border border-border mt-2">
             <table className="w-full text-left">
               <thead>
-                <tr className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground bg-surface-muted">
+                <tr className="text-[11px] font-medium text-muted-foreground bg-surface-muted">
                   <th className="py-1.5 px-2 font-medium w-36">Feature</th>
                   {catalog.actions.map(a => (
                     <th key={a} className="py-1.5 px-1.5 font-medium text-center">{a}</th>
@@ -183,13 +183,13 @@ function GroupCard({ group, catalog }: Readonly<{ group: Group; catalog?: Permis
                   const granted = new Set(group.permissions[feat] ?? []);
                   return (
                     <tr key={feat} className="text-xs">
-                      <td className="py-1 px-2 font-mono text-[10px]">{feat}</td>
+                      <td className="py-1 px-2 font-mono text-[11px]">{feat}</td>
                       {catalog.actions.map(a => {
                         let cell;
                         if (!allowed.includes(a)) {
-                          cell = <span className="text-border text-[10px]">·</span>;
+                          cell = <span className="text-border text-[11px]">·</span>;
                         } else if (granted.has(a)) {
-                          cell = <span className="text-emerald-600 font-bold">✓</span>;
+                          cell = <span className="text-emerald-600 font-medium">✓</span>;
                         } else {
                           cell = <span className="text-muted-foreground">—</span>;
                         }
@@ -233,8 +233,8 @@ function UserCard({ user, catalog }: Readonly<{ user: UserRow; catalog?: Permiss
   return (
     <Card className="overflow-hidden">
       <div className="px-3 py-2 border-b border-border bg-surface-muted flex items-center justify-between">
-        <span className="text-sm font-semibold truncate">{user.username}</span>
-        <span className={`text-[10px] px-1.5 py-0.5 rounded border font-semibold uppercase shrink-0 ${roleClass}`}>
+        <span className="text-sm font-medium truncate">{user.username}</span>
+        <span className={`text-[11px] px-1.5 py-0.5 rounded border font-medium capitalize shrink-0 ${roleClass}`}>
           {user.role}
         </span>
       </div>
@@ -244,14 +244,14 @@ function UserCard({ user, catalog }: Readonly<{ user: UserRow; catalog?: Permiss
             <span className="text-[11px] text-muted-foreground">No permissions</span>
           ) : (
             visibleFeatures.map(feat => (
-              <span key={feat} className="inline-flex items-center gap-1 text-[10px] bg-muted border border-border rounded px-1.5 py-0.5">
+              <span key={feat} className="inline-flex items-center gap-1 text-[11px] bg-muted border border-border rounded px-1.5 py-0.5">
                 <span className="font-mono text-muted-foreground">{feat}:</span>
                 <span className="text-foreground">{merged[feat].join(" ")}</span>
               </span>
             ))
           )}
           {hiddenCount > 0 && (
-            <button onClick={() => setShowAllChips(true)} className="text-[10px] text-muted-foreground hover:text-foreground underline underline-offset-2 px-1">
+            <button onClick={() => setShowAllChips(true)} className="text-[11px] text-muted-foreground hover:text-foreground underline underline-offset-2 px-1">
               +{hiddenCount} more
             </button>
           )}
