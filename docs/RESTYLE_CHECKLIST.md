@@ -162,7 +162,7 @@ Rule: one page per commit, deploy after each, verify live before the next.
 - Page-specific: Permission matrix and LDAP mapping stay readable
 - [ ] Common checklist above done
 
-### [ ] API keys
+### [x] API keys
 - File: `frontend/src/routes/_app.api-keys.tsx`
 - Page-specific: One-time token reveal behavior unchanged
 - [ ] Common checklist above done

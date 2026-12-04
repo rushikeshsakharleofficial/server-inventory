@@ -8,7 +8,7 @@ import { Card, PageHeader, EmptyState, confirmAsync, Modal, CustomSelect } from 
 import { SmartTable, type SmartTableColumn } from "@/components/SmartTable";
 import {
   Plus, ScrollText, RotateCw, Copy, Check, Download,
-  KeyRound, Sparkles, Clock, Ban, Search, Pencil,
+  Ban, Search, Pencil,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -30,32 +30,25 @@ const _ENDPOINT_COLORS = ["#6366f1", "#3b82f6", "#0ea5e9", "#22c55e", "#f59e0b",
 const _ChartTooltip = ({ active, payload, label }: any) => {
   if (!active || !payload?.length) return null;
   return (
-    <div className="bg-white border border-gray-200 rounded-lg px-3 py-2 text-xs shadow-lg">
-      <div className="font-semibold mb-1 text-gray-800">{label}</div>
+    <div className="bg-popover border border-border rounded-lg px-3 py-2 text-xs shadow-lg">
+      <div className="font-medium mb-1 text-foreground">{label}</div>
       {payload.map((p: any) => (
         <div key={p.name} className="flex items-center gap-2">
           <span className="size-2 rounded-full" style={{ background: p.fill ?? p.stroke ?? p.color }} />
-          <span className="text-gray-500">{p.name}:</span>
-          <span className="font-mono font-semibold text-gray-800">{p.value}</span>
+          <span className="text-muted-foreground">{p.name}:</span>
+          <span className="font-mono font-medium text-foreground">{p.value}</span>
         </div>
       ))}
     </div>
   );
 };
 
-function StatCard({
-  icon: Icon, iconBg, iconColor, label, value, hint,
-}: Readonly<{ icon: React.ElementType; iconBg: string; iconColor: string; label: string; value: React.ReactNode; hint?: string }>) {
+function StatCard({ label, value, hint }: Readonly<{ label: string; value: React.ReactNode; hint?: string }>) {
   return (
-    <Card className="p-4 flex items-center gap-3">
-      <div className="size-10 rounded-lg flex items-center justify-center shrink-0" style={{ background: iconBg }}>
-        <Icon className="size-4.5" style={{ color: iconColor }} />
-      </div>
-      <div className="min-w-0">
-        <div className="text-xs text-muted-foreground truncate">{label}</div>
-        <div className="text-xl font-semibold tabular-nums">{value}</div>
-        {hint && <div className="text-[11px] text-muted-foreground truncate">{hint}</div>}
-      </div>
+    <Card className="p-4 min-w-0">
+      <div className="text-xs text-muted-foreground truncate">{label}</div>
+      <div className="text-xl font-medium tabular-nums">{value}</div>
+      {hint && <div className="text-[11px] text-muted-foreground truncate">{hint}</div>}
     </Card>
   );
 }
@@ -75,7 +68,7 @@ function ScopeBadgeList({ scopes }: Readonly<{ scopes: Record<string, string[]> 
   const hidden = all.length - shown.length;
 
   const badge = (s: string) => (
-    <span key={s} className="text-[10px] font-mono bg-muted px-1.5 py-0.5 rounded border border-border">{s}</span>
+    <span key={s} className="text-[11px] font-mono bg-muted px-1.5 py-0.5 rounded border border-border">{s}</span>
   );
 
   return (
@@ -87,7 +80,7 @@ function ScopeBadgeList({ scopes }: Readonly<{ scopes: Record<string, string[]> 
         className="inline-flex items-center gap-1 flex-wrap"
       >
         {shown.map(badge)}
-        {hidden > 0 && <span className="text-[10px] text-muted-foreground font-medium">+{hidden} more</span>}
+        {hidden > 0 && <span className="text-[11px] text-muted-foreground font-medium">+{hidden} more</span>}
       </button>
       {open && (
         <div className="absolute z-30 top-full left-0 mt-1 bg-surface border border-border rounded-md shadow-lg p-2 flex flex-wrap gap-1.5 w-max max-w-xs">
@@ -210,7 +203,7 @@ function ApiKeysPage() {
     },
     {
       key: "prefix",
-      header: "Key Prefix",
+      header: "Key prefix",
       render: (k) => (
         <span className="text-xs font-mono bg-muted px-1.5 py-0.5 rounded border border-border">{k.key_prefix}…</span>
       ),
@@ -225,7 +218,7 @@ function ApiKeysPage() {
       header: "Status",
       render: (k) => {
         const expired = isExpired(k);
-        const label = !k.is_active ? "REVOKED" : expired ? "EXPIRED" : "ACTIVE";
+        const label = !k.is_active ? "Revoked" : expired ? "Expired" : "Active";
         const cls = !k.is_active
           ? "bg-zinc-100 text-zinc-600"
           : expired
@@ -289,8 +282,8 @@ function ApiKeysPage() {
   return (
     <div className="p-6 space-y-4">
       <PageHeader
-        title="API Keys"
-        description="Manage API keys for programmatic access to the public API."
+        title="API keys"
+        description="Manage API keys for programmatic access to the public API"
         actions={
           <button
             onClick={() => setOpen(true)}
@@ -302,12 +295,12 @@ function ApiKeysPage() {
       />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatCard icon={KeyRound} iconBg="#eef2ff" iconColor="#6366f1" label="Total Keys" value={totalKeys} hint="All time" />
-        <StatCard icon={Sparkles} iconBg="#ecfdf5" iconColor="#22c55e" label="Active Keys" value={activeKeys}
+        <StatCard label="Total keys" value={totalKeys} hint="All time" />
+        <StatCard label="Active keys" value={activeKeys}
           hint={totalKeys ? `${Math.round((activeKeys / totalKeys) * 100)}% of total` : undefined} />
-        <StatCard icon={Clock} iconBg="#fffbeb" iconColor="#f59e0b" label="Expired Keys" value={expiredKeys}
+        <StatCard label="Expired keys" value={expiredKeys}
           hint={totalKeys ? `${Math.round((expiredKeys / totalKeys) * 100)}% of total` : undefined} />
-        <StatCard icon={Ban} iconBg="#fef2f2" iconColor="#ef4444" label="Revoked Keys" value={revokedKeys}
+        <StatCard label="Revoked keys" value={revokedKeys}
           hint={totalKeys ? `${Math.round((revokedKeys / totalKeys) * 100)}% of total` : undefined} />
       </div>
 
@@ -336,7 +329,7 @@ function ApiKeysPage() {
             error={error ? (error as Error).message : null}
             onRowClick={setSelectedKey}
             rowClassName={(k) => (selectedKey?.id === k.id ? "bg-primary/5" : "")}
-            empty={<EmptyState title="No API keys yet" description="Create one to authenticate programmatic requests to the public API." />}
+            empty={<EmptyState title="No API keys yet" description="Create one to authenticate programmatic requests to the public API" />}
           />
         </Card>
 
@@ -378,28 +371,28 @@ function KeyDetailPanel({ apiKey, onRevoke }: Readonly<{ apiKey: ApiKey | null; 
 
   const scopeEntries = Object.entries(apiKey.scopes).flatMap(([feature, actions]) => actions.map((a) => `${feature}:${a}`));
   const expired = isExpired(apiKey);
-  const statusLabel = !apiKey.is_active ? "REVOKED" : expired ? "EXPIRED" : "ACTIVE";
+  const statusLabel = !apiKey.is_active ? "Revoked" : expired ? "Expired" : "Active";
   const statusColor = !apiKey.is_active ? "text-zinc-600" : expired ? "text-amber-700" : "text-green-700";
 
   return (
     <Card className="p-4 space-y-4 h-full overflow-y-auto">
       <div className="flex items-start justify-between gap-2">
-        <h3 className="text-sm font-semibold truncate">{apiKey.name}</h3>
-        <span className={`text-[11px] font-semibold shrink-0 ${statusColor}`}>● {statusLabel}</span>
+        <h3 className="text-sm font-medium truncate">{apiKey.name}</h3>
+        <span className={`text-[11px] font-medium shrink-0 ${statusColor}`}>● {statusLabel}</span>
       </div>
 
       <div>
-        <div className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Key Prefix</div>
+        <div className="text-[11px] text-muted-foreground mb-1">Key prefix</div>
         <span className="text-xs font-mono bg-muted px-2 py-1 rounded border border-border">{apiKey.key_prefix}…</span>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <div className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Created</div>
+          <div className="text-[11px] text-muted-foreground mb-1">Created</div>
           <div className="text-xs font-medium">{new Date(apiKey.created_at).toLocaleDateString()}</div>
         </div>
         <div>
-          <div className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Last Used</div>
+          <div className="text-[11px] text-muted-foreground mb-1">Last used</div>
           <div className="text-xs font-medium">{apiKey.last_used_at ? new Date(apiKey.last_used_at).toLocaleString() : "Never"}</div>
           {apiKey.last_used_ip && <div className="text-[11px] text-muted-foreground font-mono">from {apiKey.last_used_ip}</div>}
         </div>
@@ -407,19 +400,19 @@ function KeyDetailPanel({ apiKey, onRevoke }: Readonly<{ apiKey: ApiKey | null; 
 
       {apiKey.expires_at && (
         <div>
-          <div className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Expires</div>
+          <div className="text-[11px] text-muted-foreground mb-1">Expires</div>
           <div className="text-xs font-medium">{new Date(apiKey.expires_at).toLocaleString()}</div>
         </div>
       )}
 
       <div>
-        <div className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">
+        <div className="text-[11px] text-muted-foreground mb-1">
           Allowed IPs {apiKey.allowed_ips?.length ? `(${apiKey.allowed_ips.length})` : ""}
         </div>
         {apiKey.allowed_ips?.length ? (
           <div className="flex flex-wrap gap-1">
             {apiKey.allowed_ips.map((ip) => (
-              <span key={ip} className="text-[10px] font-mono bg-muted px-1.5 py-0.5 rounded border border-border">{ip}</span>
+              <span key={ip} className="text-[11px] font-mono bg-muted px-1.5 py-0.5 rounded border border-border">{ip}</span>
             ))}
           </div>
         ) : (
@@ -428,10 +421,10 @@ function KeyDetailPanel({ apiKey, onRevoke }: Readonly<{ apiKey: ApiKey | null; 
       </div>
 
       <div>
-        <div className="text-[10px] text-muted-foreground uppercase tracking-wider mb-1">Scopes ({scopeEntries.length})</div>
+        <div className="text-[11px] text-muted-foreground mb-1">Scopes ({scopeEntries.length})</div>
         <div className="flex flex-wrap gap-1 max-h-32 overflow-y-auto">
           {scopeEntries.map((s) => (
-            <span key={s} className="text-[10px] font-mono bg-muted px-1.5 py-0.5 rounded border border-border">{s}</span>
+            <span key={s} className="text-[11px] font-mono bg-muted px-1.5 py-0.5 rounded border border-border">{s}</span>
           ))}
         </div>
       </div>
@@ -492,7 +485,7 @@ function ApiMonitoringSection() {
   return (
     <Card className="p-4 space-y-4">
       <div>
-        <h3 className="text-sm font-semibold">API Monitoring</h3>
+        <h3 className="text-sm font-medium">API Monitoring</h3>
         <p className="text-xs text-muted-foreground">Overview of API usage across all your keys, including revoked and deleted ones.</p>
       </div>
 
@@ -500,41 +493,41 @@ function ApiMonitoringSection() {
       {hasError && <p className="text-xs text-red-600">{((summary.error ?? timeseries.error) as Error).message}</p>}
 
       {!isLoading && !hasError && !hasData && (
-        <EmptyState title="No requests yet" description="Usage stats will appear here once a key makes its first request." />
+        <EmptyState title="No requests yet" description="Usage stats will appear here once a key makes its first request" />
       )}
 
       {hasData && (
         <>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="rounded-lg bg-muted/40 p-3">
-              <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Total Requests</div>
-              <div className="text-xl font-semibold tabular-nums">{totalRequests.toLocaleString()}</div>
+              <div className="text-[11px] text-muted-foreground ">Total requests</div>
+              <div className="text-xl font-medium tabular-nums">{totalRequests.toLocaleString()}</div>
             </div>
             <div className="rounded-lg bg-muted/40 p-3">
-              <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Success Rate</div>
-              <div className="text-xl font-semibold tabular-nums">{successRate != null ? `${successRate.toFixed(2)}%` : "—"}</div>
+              <div className="text-[11px] text-muted-foreground ">Success rate</div>
+              <div className="text-xl font-medium tabular-nums">{successRate != null ? `${successRate.toFixed(2)}%` : "—"}</div>
             </div>
             <div className="rounded-lg bg-muted/40 p-3">
-              <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Avg Response Time</div>
-              <div className="text-xl font-semibold tabular-nums">{avgResponseTime != null ? `${avgResponseTime} ms` : "—"}</div>
+              <div className="text-[11px] text-muted-foreground ">Avg response time</div>
+              <div className="text-xl font-medium tabular-nums">{avgResponseTime != null ? `${avgResponseTime} ms` : "—"}</div>
             </div>
             <div className="rounded-lg bg-muted/40 p-3">
-              <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Denied Requests</div>
-              <div className="text-xl font-semibold tabular-nums">{totalDenied.toLocaleString()}</div>
+              <div className="text-[11px] text-muted-foreground ">Denied requests</div>
+              <div className="text-xl font-medium tabular-nums">{totalDenied.toLocaleString()}</div>
             </div>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div>
-              <div className="text-xs font-semibold mb-2">Requests over time (last 7 days)</div>
+              <div className="text-xs font-medium mb-2">Requests over time (last 7 days)</div>
               <div className="h-52">
                 {lineData.length ? (
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={lineData} margin={{ top: 8, right: 8, left: -20, bottom: 0 }}>
-                      <XAxis dataKey="date" tick={{ fontSize: 11, fill: "#9ca3af" }} axisLine={false} tickLine={false} />
-                      <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "#9ca3af" }} axisLine={false} tickLine={false} />
+                      <XAxis dataKey="date" tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }} axisLine={false} tickLine={false} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }} axisLine={false} tickLine={false} />
                       <Tooltip content={<_ChartTooltip />} />
-                      <Line type="monotone" dataKey="total" name="Requests" stroke="#6366f1" strokeWidth={2} dot={false} isAnimationActive animationDuration={900} />
+                      <Line type="monotone" dataKey="total" name="Requests" stroke="var(--color-accent)" strokeWidth={2} dot={false} isAnimationActive animationDuration={900} />
                     </LineChart>
                   </ResponsiveContainer>
                 ) : (
@@ -544,7 +537,7 @@ function ApiMonitoringSection() {
             </div>
 
             <div>
-              <div className="text-xs font-semibold mb-2">Status breakdown</div>
+              <div className="text-xs font-medium mb-2">Status breakdown</div>
               <div className="h-52 flex items-center gap-4">
                 <div className="flex-1 h-full">
                   <ResponsiveContainer width="100%" height="100%">
@@ -569,14 +562,14 @@ function ApiMonitoringSection() {
           </div>
 
           <div>
-            <div className="text-xs font-semibold mb-2">Top endpoints</div>
+            <div className="text-xs font-medium mb-2">Top endpoints</div>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <div className="h-52">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={barData} layout="vertical" margin={{ top: 4, right: 16, left: 8, bottom: 4 }}>
-                    <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: "#9ca3af" }} axisLine={false} tickLine={false} />
-                    <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: "#6b7280" }} axisLine={false} tickLine={false} width={160} />
-                    <Tooltip content={<_ChartTooltip />} cursor={{ fill: "#f8fafc" }} />
+                    <XAxis type="number" allowDecimals={false} tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }} axisLine={false} tickLine={false} />
+                    <YAxis type="category" dataKey="name" tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }} axisLine={false} tickLine={false} width={160} />
+                    <Tooltip content={<_ChartTooltip />} cursor={{ fill: "var(--color-muted)" }} />
                     <Bar dataKey="count" name="Requests" radius={[0, 4, 4, 0]} isAnimationActive animationDuration={900}>
                       {barData.map((entry, i) => (
                         <Cell key={entry.name} fill={_ENDPOINT_COLORS[i % _ENDPOINT_COLORS.length]} />
@@ -588,11 +581,11 @@ function ApiMonitoringSection() {
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="text-left text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+                    <tr className="text-left text-[11px] font-medium text-muted-foreground ">
                       <th className="px-2 py-1">Endpoint</th>
                       <th className="px-2 py-1 text-right">Requests</th>
                       <th className="px-2 py-1 text-right">Success</th>
-                      <th className="px-2 py-1 text-right">Avg Time</th>
+                      <th className="px-2 py-1 text-right">Avg time</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
@@ -667,7 +660,7 @@ function CreateKeyDialog({ onClose, onCreated }: Readonly<{ onClose: () => void;
   return (
     <Modal onClose={onClose} className="w-full max-w-md bg-surface rounded-lg ring-1 ring-border shadow-2xl flex flex-col max-h-[90vh]">
       <div className="p-4 border-b border-border shrink-0">
-        <h3 className="text-sm font-semibold">New API key</h3>
+        <h3 className="text-sm font-medium">New API key</h3>
       </div>
       <form
         className="p-4 space-y-4 overflow-y-auto flex-1"
@@ -699,7 +692,7 @@ function CreateKeyDialog({ onClose, onCreated }: Readonly<{ onClose: () => void;
             value={expiryChoice}
             onChange={(v) => setExpiryChoice(v as typeof expiryChoice)}
             options={EXPIRY_PRESETS.map((p) => ({ value: p.value, label: p.label }))}
-            className="mt-1 [&>button]:rounded-xl [&>div]:rounded-xl"
+            className="mt-1 [&>button]:rounded-lg [&>div]:rounded-lg"
           />
           {expiryChoice === "custom" && (
             <input
@@ -757,7 +750,7 @@ function RevealTokenDialog({ name, token, onClose }: Readonly<{ name: string; to
 
   return (
     <Modal onClose={onClose} dismissible={false} className="w-full max-w-md bg-surface rounded-lg ring-1 ring-border shadow-2xl p-5 space-y-4">
-      <h3 className="text-sm font-semibold">API key for "{name}"</h3>
+      <h3 className="text-sm font-medium">API key for "{name}"</h3>
       <div className="flex items-center gap-2">
         <input
           readOnly
@@ -804,18 +797,18 @@ function AuditLogDialog({ apiKey, onClose }: Readonly<{ apiKey: ApiKey; onClose:
   return (
     <Modal onClose={onClose} className="w-full max-w-2xl bg-surface rounded-lg ring-1 ring-border shadow-2xl flex flex-col max-h-[80vh]">
       <div className="p-4 border-b border-border shrink-0">
-        <h3 className="text-sm font-semibold">Audit logs — {apiKey.name}</h3>
+        <h3 className="text-sm font-medium">Audit logs — {apiKey.name}</h3>
       </div>
       <div className="p-4 overflow-y-auto flex-1">
         {isLoading && <p className="text-xs text-muted-foreground">Loading…</p>}
         {error && <p className="text-xs text-red-600">{(error as Error).message}</p>}
         {!isLoading && !error && !data?.length && (
-          <EmptyState title="No requests yet" description="Requests made with this key will appear here." />
+          <EmptyState title="No requests yet" description="Requests made with this key will appear here" />
         )}
         {!!data?.length && (
           <table className="w-full text-xs">
             <thead>
-              <tr className="text-left text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">
+              <tr className="text-left text-[11px] font-medium text-muted-foreground ">
                 <th className="px-2 py-1">Time</th>
                 <th className="px-2 py-1">Method</th>
                 <th className="px-2 py-1">Path</th>
@@ -854,7 +847,7 @@ function AuditLogDialog({ apiKey, onClose }: Readonly<{ apiKey: ApiKey; onClose:
 }
 
 function Label({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <label className="text-sm font-semibold text-foreground">{children}</label>;
+  return <label className="text-sm font-medium text-foreground">{children}</label>;
 }
 function Input({ label, value, onChange, required }: Readonly<{ label: string; value: string; onChange: (v: string) => void; required?: boolean }>) {
   return (
