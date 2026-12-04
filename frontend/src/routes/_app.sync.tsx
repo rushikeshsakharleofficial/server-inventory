@@ -73,7 +73,7 @@ function SyncPage() {
     <div className="p-6 space-y-4">
       <PageHeader
         title="Sync activity"
-        description="Live log of resource discovery runs across providers."
+        description="Live log of resource discovery runs across providers"
       />
 
       <Card className="p-3">

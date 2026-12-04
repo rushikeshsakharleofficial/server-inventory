@@ -122,7 +122,7 @@ Rule: one page per commit, deploy after each, verify live before the next.
 - Page-specific: Never show private key content
 - [ ] Common checklist above done
 
-### [ ] Sync
+### [x] Sync
 - File: `frontend/src/routes/_app.sync.tsx`
 - Page-specific: Live status via WebSocket stays intact
 - [ ] Common checklist above done
