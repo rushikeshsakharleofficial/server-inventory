@@ -157,7 +157,7 @@ function ObjectStoragePage() {
         onPageSizeChange={setPageSize}
         isLoading={isLoading}
         error={error ? (error as Error).message : null}
-        empty={<EmptyState title="No object stores" description="Add a provider with Objects enabled, then run a sync." />}
+        empty={<EmptyState title="No object stores" description="Add a provider with Objects enabled, then run a sync" />}
       />
       {selected && <UsersPanel store={selected} onClose={() => setSelected(null)} />}
     </div>
