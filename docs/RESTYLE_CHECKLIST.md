@@ -207,3 +207,8 @@ Before = tag `pre-restyle-20261204-1622` plus the saved worktree patch. After = 
 - [x] Every page: active nav item changed from a filled black pill to a quiet surface step plus a 2px marker; header 56px; rows and controls tighter; status text instead of tinted pills
 - [x] Found in the comparison and fixed: servers table clipped its Actions column after the no-wrap change (table cell padding px-4 to px-3); event-logs "Recent activity" table clipped its Owner column (card now scrolls horizontally)
 - [x] Measured: icon stroke unified to 1.5 (was 2 on pages, 1.5 in the shell), odd icon size 9px fixed, focus ring present on all sampled controls (0 missing on 24 pages), no `transition: all` anywhere, copy: removed a trailing period (sync empty state), chart labels no longer force-uppercased (dashboard)
+
+## Final gaps closed
+
+- [x] Viewed side by side: databases, block-storages, object-storages, domain-credentials (DNS providers). All 24 pages now compared one by one. Same result as the sibling table pages: quiet nav marker, 56px header, tighter rows, no clipping.
+- [x] `users.totp_secret` width checked on the real DB: it was VARCHAR(64), but the app stores a Fernet-encrypted secret (about 120 chars), so MFA setup would fail with a "value too long" error. Fixed in `models.py` and in the startup migration (`ALTER COLUMN ... TYPE VARCHAR(255)`).

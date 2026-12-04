@@ -161,7 +161,7 @@ class User(Base):
     hashed_password = Column(String(255), nullable=False)
     role            = Column(String(16),  default="read", nullable=False)
     is_active       = Column(Boolean,     default=True)
-    totp_secret     = Column(String(64),  nullable=True)
+    totp_secret     = Column(String(255),  nullable=True)
     totp_enabled    = Column(Boolean,     default=False)
     # Direct per-user permission overlay (additive on top of role baseline + groups)
     permissions     = Column(JSONB, default=_empty_json_dict, nullable=False, server_default="{}")

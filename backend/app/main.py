@@ -43,8 +43,10 @@ def _migrate_mfa_columns() -> None:
     """Add totp_secret and totp_enabled to users if they don't exist yet."""
     with engine.connect() as conn:
         conn.execute(text(
-            "ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_secret VARCHAR(64)"
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_secret VARCHAR(255)"
         ))
+        # Fernet-encrypted secrets are ~120 chars; older installs created the column as VARCHAR(64).
+        conn.execute(text("ALTER TABLE users ALTER COLUMN totp_secret TYPE VARCHAR(255)"))
         conn.execute(text(
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_enabled BOOLEAN NOT NULL DEFAULT FALSE"
         ))
