@@ -135,7 +135,7 @@ Rule: one page per commit, deploy after each, verify live before the next.
 - File: `frontend/src/routes/_app.discovery.tsx`
 - [ ] Common checklist above done
 
-### [ ] Resource map
+### [x] Resource map
 - File: `frontend/src/routes/_app.resource-map.tsx + components/resource-map-view.tsx + lib/resource-map-layout.ts`
 - Page-specific: Graph canvas: touch colors and chrome only, not layout logic
 - [ ] Common checklist above done

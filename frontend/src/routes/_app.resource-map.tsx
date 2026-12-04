@@ -31,36 +31,36 @@ function MapSkeleton() {
   ];
   return (
     <div className="w-full h-full relative overflow-hidden"
-      style={{ background: "#f8fafc", backgroundImage: "radial-gradient(#dbe2ea 1px, transparent 1px)", backgroundSize: "20px 20px" }}>
+      style={{ background: "var(--color-background)", backgroundImage: "radial-gradient(#dbe2ea 1px, transparent 1px)", backgroundSize: "20px 20px" }}>
       <svg className="absolute inset-0 pointer-events-none" style={{ width: "100%", height: "100%" }}>
-        <line x1={190} y1={80} x2={320} y2={160} stroke="#e2e8f0" strokeWidth={2} strokeDasharray="6 4" />
-        <line x1={180} y1={210} x2={320} y2={165} stroke="#e2e8f0" strokeWidth={2} strokeDasharray="6 4" />
-        <line x1={486} y1={150} x2={610} y2={150} stroke="#e2e8f0" strokeWidth={2} strokeDasharray="6 4" />
-        <line x1={811} y1={140} x2={920} y2={80} stroke="#e2e8f0" strokeWidth={2} strokeDasharray="6 4" />
-        <line x1={811} y1={155} x2={920} y2={185} stroke="#e2e8f0" strokeWidth={2} strokeDasharray="6 4" />
-        <line x1={811} y1={165} x2={920} y2={315} stroke="#e2e8f0" strokeWidth={2} strokeDasharray="6 4" />
+        <line x1={190} y1={80} x2={320} y2={160} stroke="var(--color-border)" strokeWidth={2} strokeDasharray="6 4" />
+        <line x1={180} y1={210} x2={320} y2={165} stroke="var(--color-border)" strokeWidth={2} strokeDasharray="6 4" />
+        <line x1={486} y1={150} x2={610} y2={150} stroke="var(--color-border)" strokeWidth={2} strokeDasharray="6 4" />
+        <line x1={811} y1={140} x2={920} y2={80} stroke="var(--color-border)" strokeWidth={2} strokeDasharray="6 4" />
+        <line x1={811} y1={155} x2={920} y2={185} stroke="var(--color-border)" strokeWidth={2} strokeDasharray="6 4" />
+        <line x1={811} y1={165} x2={920} y2={315} stroke="var(--color-border)" strokeWidth={2} strokeDasharray="6 4" />
       </svg>
       {cards.map((c) => (
         <div key={`${c.x}-${c.y}-${c.w}`} className="absolute animate-pulse" style={{ left: c.x, top: c.y }}>
-          <div style={{ width: c.w, background: "#fff", borderRadius: 14, border: "1px solid #f1f5f9", boxShadow: "0 2px 8px rgba(15,23,42,0.06)", padding: "12px 14px" }}>
-            <div style={{ height: 8, background: "#f1f5f9", borderRadius: 4, width: "60%", marginBottom: 10 }} />
+          <div style={{ width: c.w, background: "var(--color-card)", borderRadius: 14, border: "1px solid var(--color-border)", boxShadow: "0 2px 8px rgba(15,23,42,0.06)", padding: "12px 14px" }}>
+            <div style={{ height: 8, background: "var(--color-muted)", borderRadius: 4, width: "60%", marginBottom: 10 }} />
             <div style={{ display: "flex", gap: 10, marginBottom: 10 }}>
-              <div style={{ width: 32, height: 32, borderRadius: 8, background: "#f1f5f9", flexShrink: 0 }} />
+              <div style={{ width: 32, height: 32, borderRadius: 8, background: "var(--color-muted)", flexShrink: 0 }} />
               <div style={{ flex: 1 }}>
-                <div style={{ height: 10, background: "#f1f5f9", borderRadius: 4, marginBottom: 6 }} />
-                <div style={{ height: 8, background: "#f1f5f9", borderRadius: 4, width: "75%" }} />
+                <div style={{ height: 10, background: "var(--color-muted)", borderRadius: 4, marginBottom: 6 }} />
+                <div style={{ height: 8, background: "var(--color-muted)", borderRadius: 4, width: "75%" }} />
               </div>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <div style={{ width: 6, height: 6, borderRadius: "50%", background: "#f1f5f9" }} />
-              <div style={{ height: 7, background: "#f1f5f9", borderRadius: 4, width: "40%" }} />
+              <div style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--color-muted)" }} />
+              <div style={{ height: 7, background: "var(--color-muted)", borderRadius: 4, width: "40%" }} />
             </div>
           </div>
         </div>
       ))}
       <div className="absolute" style={{ top: "50%", left: "50%", transform: "translate(-50%,-50%)", display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
-        <RefreshCw className="animate-spin" style={{ width: 20, height: 20, color: "#cbd5e1" }} />
-        <div style={{ fontSize: 12, color: "#94a3b8" }}>Building topology…</div>
+        <RefreshCw className="animate-spin" style={{ width: 20, height: 20, color: "var(--color-muted-foreground)" }} />
+        <div style={{ fontSize: 12, color: "var(--color-muted-foreground)" }}>Building topology…</div>
       </div>
     </div>
   );
@@ -76,14 +76,14 @@ function SidebarItem({ label, sub, status, active, onClick }: Readonly<{
       onClick={onClick}
       style={{
         width: "100%", textAlign: "left", padding: "8px 10px", borderRadius: 8,
-        border: active ? "1px solid rgba(99,102,241,0.3)" : "1px solid transparent",
-        background: active ? "rgba(99,102,241,0.06)" : "transparent",
+        border: active ? "1px solid var(--color-border)" : "1px solid transparent",
+        background: active ? "var(--color-muted)" : "transparent",
         cursor: "pointer", transition: "background 0.1s, border-color 0.1s",
       }}
     >
-      <div style={{ fontSize: 11, fontWeight: 500, color: "#111827", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</div>
+      <div style={{ fontSize: 11, fontWeight: 500, color: "var(--color-foreground)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</div>
       <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 2 }}>
-        <span style={{ fontSize: 10, color: "#9ca3af", fontFamily: "monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sub}</span>
+        <span style={{ fontSize: 11, color: "var(--color-muted-foreground)", fontFamily: "monospace", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{sub}</span>
         {status && <StatusPill status={status} />}
       </div>
     </button>
@@ -196,7 +196,7 @@ function ResourceMapPage() {
     <div ref={containerRef} className={`flex flex-col ${fullscreen ? "fixed inset-0 z-50 bg-background p-4" : "p-6"} gap-4`}>
       <PageHeader
         title="Resource map"
-        description="Infrastructure topology — servers, databases, storage, networking and services connected by live edges."
+        description="How servers, databases, storage and networks connect"
         actions={
           <button onClick={toggleFullscreen} className="p-2 rounded-md hover:bg-muted border border-border">
             {fullscreen ? <Minimize2 className="size-4" /> : <Maximize2 className="size-4" />}
@@ -207,11 +207,11 @@ function ResourceMapPage() {
       <div className="flex gap-4">
         {/* Left sidebar */}
         <div
-          className="w-56 shrink-0 flex flex-col gap-2 overflow-hidden bg-background border border-border rounded-xl p-2"
+          className="w-56 shrink-0 flex flex-col gap-2 overflow-hidden bg-background border border-border rounded-lg p-2"
           style={{ height: CANVAS_H }}
         >
           <div style={{ position: "relative", flexShrink: 0 }}>
-            <Search style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", width: 12, height: 12, color: "#9ca3af", pointerEvents: "none" }} />
+            <Search style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", width: 12, height: 12, color: "var(--color-muted-foreground)", pointerEvents: "none" }} />
             <input
               type="text"
               value={search}
@@ -227,7 +227,7 @@ function ResourceMapPage() {
               if (filteredServers.length > 0) {
                 return (
                   <div>
-                    <div style={{ fontSize: 9, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color: "#9ca3af", padding: "0 4px", marginBottom: 4 }}>
+                    <div style={{ fontSize: 11, fontWeight: 600, color: "var(--color-muted-foreground)", padding: "0 4px", marginBottom: 4 }}>
                       Servers ({filteredServers.length})
                     </div>
                     {filteredServers.map(s => (
@@ -247,7 +247,7 @@ function ResourceMapPage() {
                 );
               }
               if (q) {
-                return <p style={{ fontSize: 11, color: "#9ca3af", padding: "0 4px" }}>No results.</p>;
+                return <p style={{ fontSize: 11, color: "var(--color-muted-foreground)", padding: "0 4px" }}>No results.</p>;
               }
               return null;
             })()}
@@ -256,16 +256,16 @@ function ResourceMapPage() {
 
         {/* Canvas */}
         <div
-          className="flex-1 min-w-0 overflow-hidden relative rounded-xl border border-border"
-          style={{ height: CANVAS_H, background: "#f8fafc" }}
+          className="flex-1 min-w-0 overflow-hidden relative rounded-lg border border-border"
+          style={{ height: CANVAS_H, background: "var(--color-background)" }}
         >
           {rmQuery.isFetching && (
             <div style={{
               position: "absolute", top: 12, right: 12, zIndex: 10,
               display: "flex", alignItems: "center", gap: 6,
-              fontSize: 11, color: "#6b7280",
-              background: "rgba(255,255,255,0.9)", backdropFilter: "blur(4px)",
-              padding: "4px 10px", borderRadius: 8, border: "1px solid #e5e7eb",
+              fontSize: 11, color: "var(--color-muted-foreground)",
+              background: "var(--color-card)",
+              padding: "4px 10px", borderRadius: 8, border: "1px solid var(--color-border)",
               boxShadow: "0 1px 4px rgba(0,0,0,0.06)",
             }}>
               <RefreshCw className="animate-spin" style={{ width: 12, height: 12 }} />
@@ -276,7 +276,7 @@ function ResourceMapPage() {
           {(() => {
             if (!selectedServer) {
               return (
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: 12, color: "#94a3b8" }}>
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: 12, color: "var(--color-muted-foreground)" }}>
                   <Network style={{ width: 48, height: 48, opacity: 0.2 }} />
                   <p style={{ fontSize: 13 }}>Select a server from the left to view its topology.</p>
                 </div>
@@ -285,11 +285,11 @@ function ResourceMapPage() {
             if (!flowData) return <MapSkeleton />;
             if (flowData.nodes.length === 0) {
               return (
-                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: 12, color: "#94a3b8" }}>
+                <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: 12, color: "var(--color-muted-foreground)" }}>
                   <Network style={{ width: 48, height: 48, opacity: 0.2 }} />
                   <p style={{ fontSize: 13, textAlign: "center", maxWidth: 300 }}>
                     No cloud topology available for this server.<br />
-                    <span style={{ fontSize: 11, color: "#b0b8c1" }}>Run a cloud sync to fetch connected resources (ELB, SGs, NICs, VPCs, etc.).</span>
+                    <span style={{ fontSize: 11, color: "var(--color-muted-foreground)" }}>Run a cloud sync to fetch connected resources (ELB, SGs, NICs, VPCs, etc.).</span>
                   </p>
                 </div>
               );
@@ -310,11 +310,11 @@ function ResourceMapPage() {
 
         {/* Properties panel */}
         <div
-          className="w-60 shrink-0 overflow-hidden bg-background border border-border rounded-xl flex flex-col"
+          className="w-60 shrink-0 overflow-hidden bg-background border border-border rounded-lg flex flex-col"
           style={{ height: CANVAS_H }}
         >
-          <div style={{ padding: "10px 16px", borderBottom: "1px solid #f3f4f6", flexShrink: 0 }}>
-            <h3 style={{ fontSize: 11, fontWeight: 600, color: "#374151" }}>Properties</h3>
+          <div style={{ padding: "10px 16px", borderBottom: "1px solid var(--color-border)", flexShrink: 0 }}>
+            <h3 style={{ fontSize: 11, fontWeight: 600, color: "var(--color-foreground)" }}>Properties</h3>
           </div>
           <div style={{ flex: 1, overflow: "hidden" }}>
             <PropsPanel node={activeNode} serverId={selectedServer?.id} />
