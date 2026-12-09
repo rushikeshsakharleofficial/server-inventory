@@ -3,7 +3,8 @@ from typing import Any
 from .base import CloudProvider
 
 POWER_MAP = {"ON": "running", "OFF": "stopped"}
-PAGE = 500
+PAGE = 200
+PAGE_WORKERS = 6  # Prism builds each page slowly (~3s); overlap them, but stay gentle on it
 
 
 class NutanixProvider(CloudProvider):
@@ -66,23 +67,30 @@ class NutanixProvider(CloudProvider):
                 return out
 
     def _entities(self, kind: str, path: str):
-        """Yield every v3 entity of *kind*, following offset pagination."""
+        """Yield every v3 entity of *kind*; first page gives the total, the rest are fetched in parallel."""
         import requests
+        from concurrent.futures import ThreadPoolExecutor
 
         base, kw = self._conn()
-        offset = 0
-        while True:
+
+        def page(offset: int) -> dict:
             resp = requests.post(
                 f"{base}/api/nutanix/v3/{path}/list",
                 json={"kind": kind, "length": PAGE, "offset": offset},
                 **kw,
             )
             resp.raise_for_status()
-            data = resp.json()
-            yield from data.get("entities", [])
-            offset += PAGE
-            if offset >= (data.get("metadata") or {}).get("total_matches", 0):
-                return
+            return resp.json()
+
+        first = page(0)
+        yield from first.get("entities", [])
+        total = (first.get("metadata") or {}).get("total_matches", 0)
+        offsets = range(PAGE, total, PAGE)
+        if not offsets:
+            return
+        with ThreadPoolExecutor(max_workers=PAGE_WORKERS) as ex:
+            for data in ex.map(page, offsets):  # map keeps page order
+                yield from data.get("entities", [])
 
     def fetch_block_storages(self) -> list[dict[str, Any]]:
         out = []

@@ -1,8 +1,11 @@
+import random
 import threading
 import concurrent.futures
 import time
 from typing import Annotated
 from fastapi import APIRouter, Depends, BackgroundTasks, Query
+from psycopg2 import errors
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 from datetime import datetime, timezone
 from .. import models, schemas
@@ -21,6 +24,7 @@ _SYNC_STOPPED_MSG = "Sync stopped by user"
 
 SYNC_BATCH_SIZE: int = 25
 SYNC_BATCH_DELAY_S: float = 0.15
+DEADLOCK_RETRIES: int = 3
 SYNC_PROVIDER_PARALLELISM: int = 8
 FETCH_TIMEOUT_S: int = 300
 
@@ -152,17 +156,32 @@ def _upsert_servers_in_batches(db, log, cred, srv_list: list, existing_map: dict
         if stop_event.is_set():
             raise RuntimeError(_SYNC_STOPPED_MSG)
 
-        for srv in srv_list[batch_start : batch_start + SYNC_BATCH_SIZE]:
-            was_update, new_srv = _upsert_one_server(db, srv, existing_map, allowed_cols)
-            if new_srv is not None and new_srv.cloud_id:
-                existing_map[new_srv.cloud_id] = new_srv  # same id twice in one fetch
-            if was_update:
-                updated += 1
-            else:
-                added += 1
-                new_servers.append(new_srv)
-
-        db.commit()
+        for attempt in range(DEADLOCK_RETRIES + 1):
+            b_added = b_updated = 0
+            b_new: list[models.Server] = []
+            try:
+                for srv in srv_list[batch_start : batch_start + SYNC_BATCH_SIZE]:
+                    was_update, new_srv = _upsert_one_server(db, srv, existing_map, allowed_cols)
+                    if new_srv is not None and new_srv.cloud_id:
+                        existing_map[new_srv.cloud_id] = new_srv  # same id twice in one fetch
+                    if was_update:
+                        b_updated += 1
+                    else:
+                        b_added += 1
+                        b_new.append(new_srv)
+                db.commit()
+                break
+            except OperationalError as exc:
+                # Postgres deadlock (another sync touching the same rows): roll the batch back and redo it.
+                db.rollback()
+                for n in b_new:  # rolled-back inserts must not stay in the lookup map
+                    existing_map.pop(n.cloud_id, None)
+                if not isinstance(exc.orig, errors.DeadlockDetected) or attempt == DEADLOCK_RETRIES:
+                    raise
+                time.sleep(random.uniform(0.2, 1.0) * (attempt + 1))
+        added += b_added
+        updated += b_updated
+        new_servers.extend(b_new)
         manager.broadcast({
             "type": "sync_progress",
             "log_id": log.id,
@@ -181,7 +200,7 @@ def _upsert_servers_in_batches(db, log, cred, srv_list: list, existing_map: dict
 def _sync_one_credential(db, cred) -> None:
     from ..stats_utils import take_snapshot
 
-    log = models.SyncLog(provider=cred.provider, status="running")
+    log = models.SyncLog(provider=cred.provider, credential_name=cred.name, status="running")
     db.add(log)
     db.commit()
     db.refresh(log)

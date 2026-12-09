@@ -94,7 +94,7 @@ function CronDialog({ onClose, job }: Readonly<{ onClose: () => void; job?: Cron
   return (
     <Modal onClose={onClose} closeOnOutsideClick={false} className="bg-background border border-border rounded-lg p-6 w-full max-w-md space-y-4 shadow-lg">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold text-sm">{job ? "Edit cron job" : "Add cron job"}</h2>
+          <h2 className="font-medium text-sm">{job ? "Edit cron job" : "Add cron job"}</h2>
           <button onClick={onClose} className="p-1 hover:bg-muted rounded"><X className="size-4" /></button>
         </div>
         <div className="space-y-3">
@@ -138,7 +138,7 @@ function CronDialog({ onClose, job }: Readonly<{ onClose: () => void; job?: Cron
                   onChange={e => setForm(f => ({ ...f, cron_expr: e.target.value }))}
                   placeholder="0 * * * *"
                 />
-                <p className="text-[10px] text-muted-foreground mt-1">minute hour day month weekday</p>
+                <p className="text-[11px] text-muted-foreground mt-1">minute hour day month weekday</p>
               </>
             ) : (
               <div className="border border-border rounded-md p-3 space-y-3">
@@ -169,7 +169,7 @@ function CronDialog({ onClose, job }: Readonly<{ onClose: () => void; job?: Cron
                     onChange={(v) => { setPickedTime(v); applyPicker(pickedDate, v, repeatMode); }}
                   />
                 </div>
-                <p className="text-[10px] text-muted-foreground font-mono">{form.cron_expr}</p>
+                <p className="text-[11px] text-muted-foreground font-mono">{form.cron_expr}</p>
               </div>
             )}
           </div>
@@ -261,7 +261,7 @@ function CronsPage() {
         />
       )}
       <div className="flex items-center justify-between">
-        <PageHeader title="Scheduled jobs" description="Sync schedules and recurring automation." />
+        <PageHeader title="Scheduled jobs" description="Sync schedules and recurring automation" />
         <button
           onClick={() => setEditJob("new")}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm bg-primary text-primary-foreground rounded-md hover:opacity-90"
@@ -425,7 +425,7 @@ function ProviderLogoGrid({ providers }: Readonly<{ providers: string[] }>) {
           ))}
         </div>
         {hidden > 0 && (
-          <span className="text-[10px] text-muted-foreground font-medium">{hidden}+ more</span>
+          <span className="text-[11px] text-muted-foreground font-medium">{hidden}+ more</span>
         )}
       </button>
       {open && (
@@ -499,7 +499,7 @@ function cronColumns(
           <button onClick={() => toggle.mutate(j.id)} className="icon-btn" title={j.is_active ? "Disable" : "Enable"}>
             <Power className="size-3.5" />
           </button>
-          <button onClick={() => del.mutate(j.id)} className="icon-btn hover:text-red-600 hover:bg-red-50" title="Delete">
+          <button onClick={() => del.mutate(j.id)} className="icon-btn hover:text-destructive hover:bg-destructive/10" title="Delete">
             <Trash2 className="size-3.5" />
           </button>
         </div>

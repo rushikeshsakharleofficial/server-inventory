@@ -63,19 +63,19 @@
   --secondary-foreground: oklch(0.21 0.006 285);
 
   --muted: oklch(0.96 0.003 240);
-  --muted-foreground: oklch(0.55 0.013 270);       /* zinc-500 */
+  --muted-foreground: oklch(0.5 0.013 270);       /* zinc-500 */
 
   --accent: oklch(0.72 0.16 162);                  /* emerald-500 */
   --accent-foreground: oklch(0.21 0.006 285);
 
-  --destructive: oklch(0.6 0.21 27);
+  --destructive: oklch(0.55 0.21 27);
   --destructive-foreground: oklch(0.985 0.002 240);
 
-  --success: oklch(0.72 0.16 162);
+  --success: oklch(0.55 0.14 162);
   --success-foreground: oklch(0.985 0.002 240);
   --warning: oklch(0.75 0.16 75);
   --warning-foreground: oklch(0.21 0.006 285);
-  --info: oklch(0.6 0.16 250);
+  --info: oklch(0.52 0.16 250);
   --info-foreground: oklch(0.985 0.002 240);
 
   --border: oklch(0.92 0.005 270);                 /* zinc-200 */
@@ -111,19 +111,15 @@
   gap: 0.375rem;
   padding: 0.125rem 0.625rem;
   border-radius: 9999px;
-  font-size: 10px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 11px;
+  font-weight: 500;
   line-height: 1.25rem;
 }
 
 /* Table header consistent size */
 @utility th-label {
   font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-weight: 500;
   color: var(--color-muted-foreground);
 }
 
@@ -209,4 +205,9 @@ input:focus-visible, textarea:focus-visible {
 }
 .rdp-nav button {
   color: var(--color-foreground);
+}
+
+/* One icon stroke across the app (lucide defaults to 2) */
+svg.lucide {
+  stroke-width: 1.5;
 }

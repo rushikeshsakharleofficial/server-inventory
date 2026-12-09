@@ -71,19 +71,18 @@ function ResourceNode({ data, selected }: NodeProps<Node<RmNodeData>>) {
   const sColor = data.status ? statusColor(String(data.status)) : "#6b7280";
   const isRoot = !!data.isRoot;
   let borderColor: string;
-  if (selected) borderColor = "#3b82f6";
+  if (selected) borderColor = "var(--color-info)";
   else if (isRoot) borderColor = color;
-  else borderColor = "#e5e7eb";
+  else borderColor = "var(--color-border)";
   const borderWidth = selected || isRoot ? 2 : 1;
 
-  let boxShadow: string;
-  if (selected) boxShadow = "0 0 0 4px rgba(59,130,246,0.15), 0 4px 16px rgba(0,0,0,0.1)";
-  else if (isRoot) boxShadow = `0 0 0 3px ${color}22, 0 4px 12px rgba(0,0,0,0.08)`;
-  else boxShadow = "0 2px 8px rgba(15,23,42,0.07)";
+  const boxShadow = selected
+    ? "0 0 0 3px color-mix(in oklab, var(--color-info) 20%, transparent)"
+    : "0 2px 8px rgba(15,23,42,0.07)";
 
   return (
     <div style={{
-      background: "#fff",
+      background: "var(--color-card)",
       border: `${borderWidth}px solid ${borderColor}`,
       boxShadow,
       borderRadius: 14,
@@ -95,16 +94,16 @@ function ResourceNode({ data, selected }: NodeProps<Node<RmNodeData>>) {
     }}>
       {/* Handles on all 4 sides */}
       <Handle type="target" position={Position.Left}
-        style={{ background: color, width: 8, height: 8, border: "2px solid #fff", left: -5 }} />
+        style={{ background: color, width: 8, height: 8, border: "2px solid var(--color-card)", left: -5 }} />
       <Handle type="source" position={Position.Right}
-        style={{ background: color, width: 8, height: 8, border: "2px solid #fff", right: -5 }} />
+        style={{ background: color, width: 8, height: 8, border: "2px solid var(--color-card)", right: -5 }} />
       <Handle type="source" position={Position.Bottom}
-        style={{ background: color, width: 8, height: 8, border: "2px solid #fff", bottom: -5 }} />
+        style={{ background: color, width: 8, height: 8, border: "2px solid var(--color-card)", bottom: -5 }} />
       <Handle type="target" position={Position.Top}
-        style={{ background: color, width: 8, height: 8, border: "2px solid #fff", top: -5 }} />
+        style={{ background: color, width: 8, height: 8, border: "2px solid var(--color-card)", top: -5 }} />
 
       {/* Category label */}
-      <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color, marginBottom: 6 }}>
+      <div style={{ fontSize: 11, lineHeight: "14px", fontWeight: 500, color, marginBottom: 6 }}>
         {CAT_LABEL[cat] ?? String(data.label)}
       </div>
 
@@ -114,11 +113,11 @@ function ResourceNode({ data, selected }: NodeProps<Node<RmNodeData>>) {
           <NodeIcon cat={cat} size={15} />
         </div>
         <div style={{ minWidth: 0, flex: 1 }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: "#111827", lineHeight: 1.3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <div style={{ fontSize: 12, fontWeight: 500, color: "var(--color-foreground)", lineHeight: 1.3, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {String(data.name)}
           </div>
           {data.meta && (
-            <div style={{ fontSize: 10, color: "#6b7280", marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            <div style={{ fontSize: 11, lineHeight: "15px", color: "var(--color-muted-foreground)", marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
               {String(data.meta)}
             </div>
           )}
@@ -128,13 +127,13 @@ function ResourceNode({ data, selected }: NodeProps<Node<RmNodeData>>) {
       {/* Status + details */}
       <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
         {data.status && (
-          <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 9, fontWeight: 700, textTransform: "uppercase", color: sColor }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, lineHeight: "14px", fontWeight: 500, color: sColor }}>
             <div style={{ width: 6, height: 6, borderRadius: "50%", background: sColor }} />
             {String(data.status)}
           </div>
         )}
         {data.details && (
-          <div style={{ fontSize: 9, color: "#94a3b8" }}>{String(data.details)}</div>
+          <div style={{ fontSize: 11, lineHeight: "14px", color: "var(--color-muted-foreground)" }}>{String(data.details)}</div>
         )}
       </div>
     </div>
@@ -149,8 +148,8 @@ const NODE_TYPES: NodeTypes = { resourceNode: ResourceNode };
 export function PropsPanel({ node, serverId }: Readonly<{ node: Node | null; serverId?: number }>) {
   if (!node) return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "100%", gap: 8, padding: "0 16px", textAlign: "center" }}>
-      <Layers style={{ width: 24, height: 24, color: "#d1d5db" }} />
-      <p style={{ fontSize: 12, color: "#9ca3af" }}>Click a node to inspect its properties.</p>
+      <Layers style={{ width: 24, height: 24, color: "var(--color-muted-foreground)" }} />
+      <p style={{ fontSize: 12, color: "var(--color-muted-foreground)" }}>Click a node to inspect its properties.</p>
     </div>
   );
 
@@ -168,34 +167,34 @@ export function PropsPanel({ node, serverId }: Readonly<{ node: Node | null; ser
           <NodeIcon cat={cat} size={18} />
         </div>
         <div style={{ minWidth: 0, flex: 1 }}>
-          <div style={{ fontSize: 9, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.1em", color, marginBottom: 2 }}>
+          <div style={{ fontSize: 11, fontWeight: 500, color, marginBottom: 2 }}>
             {CAT_LABEL[cat] ?? String(d.label)}
           </div>
-          <div style={{ fontSize: 13, fontWeight: 600, color: "#111827", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <div style={{ fontSize: 13, fontWeight: 500, color: "var(--color-foreground)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {String(d.name)}
           </div>
           {d.status && (
             <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 4 }}>
               <div style={{ width: 6, height: 6, borderRadius: "50%", background: sColor }} />
-              <span style={{ fontSize: 10, fontWeight: 700, textTransform: "uppercase", color: sColor }}>{String(d.status)}</span>
+              <span style={{ fontSize: 11, fontWeight: 500, color: sColor, textTransform: "capitalize" }}>{String(d.status)}</span>
             </div>
           )}
         </div>
       </div>
 
-      {d.meta && <div style={{ fontSize: 11, color: "#6b7280" }}>{String(d.meta)}</div>}
-      {d.details && <div style={{ fontSize: 11, color: "#94a3b8" }}>{String(d.details)}</div>}
+      {d.meta && <div style={{ fontSize: 11, color: "var(--color-muted-foreground)" }}>{String(d.meta)}</div>}
+      {d.details && <div style={{ fontSize: 11, color: "var(--color-muted-foreground)" }}>{String(d.details)}</div>}
 
       {/* Properties table */}
       {Object.keys(props).length > 0 && (
-        <div style={{ borderTop: "1px solid #f3f4f6", paddingTop: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+        <div style={{ borderTop: "1px solid var(--color-border)", paddingTop: 12, display: "flex", flexDirection: "column", gap: 8 }}>
           {Object.entries(props)
             .filter(([, v]) => v && v !== "undefined" && v !== "null" && v !== "")
             .slice(0, 14)
             .map(([k, v]) => (
               <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: 8, fontSize: 11 }}>
-                <span style={{ color: "#9ca3af", flexShrink: 0 }}>{k}</span>
-                <span style={{ fontFamily: "monospace", color: "#374151", textAlign: "right", maxWidth: 140, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={v}>{v}</span>
+                <span style={{ color: "var(--color-muted-foreground)", flexShrink: 0 }}>{k}</span>
+                <span style={{ fontFamily: "monospace", color: "var(--color-foreground)", textAlign: "right", maxWidth: 140, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={v}>{v}</span>
               </div>
             ))}
         </div>
@@ -205,10 +204,10 @@ export function PropsPanel({ node, serverId }: Readonly<{ node: Node | null; ser
         <Link
           to="/server-detail/$id"
           params={{ id: String(serverId) }}
-          style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", fontSize: 11, fontWeight: 500, background: "#f9fafb", border: "1px solid #e5e7eb", borderRadius: 8, color: "#374151", textDecoration: "none", marginTop: 4 }}
+          style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 12px", fontSize: 11, fontWeight: 500, background: "var(--color-muted)", border: "1px solid var(--color-border)", borderRadius: 8, color: "var(--color-foreground)", textDecoration: "none", marginTop: 4 }}
         >
           View server details
-          <ExternalLink style={{ width: 13, height: 13, color: "#9ca3af" }} />
+          <ExternalLink style={{ width: 13, height: 13, color: "var(--color-muted-foreground)" }} />
         </Link>
       )}
     </div>
@@ -254,11 +253,11 @@ export function FlowInner({
     >
       <Background color="#dbe2ea" gap={20} size={1.5} variant={BackgroundVariant.Dots} />
       <Controls
-        style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: 8, boxShadow: "0 1px 4px rgba(0,0,0,0.07)" }}
+        style={{ background: "var(--color-card)", border: "1px solid var(--color-border)", borderRadius: 8, boxShadow: "0 1px 4px rgba(0,0,0,0.07)" }}
         showInteractive={false}
       />
       <MiniMap
-        style={{ background: "#fff", border: "1px solid #e5e7eb", borderRadius: 8 }}
+        style={{ background: "var(--color-card)", border: "1px solid var(--color-border)", borderRadius: 8 }}
         nodeColor={(n) => catMeta(((n.data as RmNodeData).resourceType ?? "unknown").toLowerCase()).color}
         maskColor="rgba(0,0,0,0.04)"
       />

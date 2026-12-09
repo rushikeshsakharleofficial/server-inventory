@@ -30,7 +30,7 @@ function SyncPage() {
   const provFilter = (fs.filters.provider as string) ?? "";
 
   const items = (data ?? []).filter((l) => {
-    if (fs.q && !(l.provider ?? "all").toLowerCase().includes(fs.q.toLowerCase()) && !(l.error_message ?? "").toLowerCase().includes(fs.q.toLowerCase())) return false;
+    if (fs.q && !((l.provider ?? "all") + " " + (l.credential_name ?? "")).toLowerCase().includes(fs.q.toLowerCase()) && !(l.error_message ?? "").toLowerCase().includes(fs.q.toLowerCase())) return false;
     if (statuses.length && !statuses.includes(l.status)) return false;
     if (provFilter && !(l.provider ?? "all").toLowerCase().includes(provFilter.toLowerCase())) return false;
     return true;
@@ -38,6 +38,7 @@ function SyncPage() {
 
   const columns: SmartTableColumn<SyncLog>[] = [
     { key: "provider", header: "Provider", render: (l) => <ProviderBadge provider={l.provider ?? "all"} /> },
+    { key: "account", header: "Account", render: (l) => l.credential_name ?? "—" },
     { key: "status", header: "Status", render: (l) => <StatusPill status={l.status} /> },
     { key: "added", header: "Added", className: "font-mono text-xs", render: (l) => l.servers_added },
     { key: "updated", header: "Updated", className: "font-mono text-xs", render: (l) => l.servers_updated },
@@ -64,7 +65,7 @@ function SyncPage() {
     {
       key: "error",
       header: "Error",
-      className: "text-xs text-red-600 max-w-xs truncate",
+      className: "text-xs text-destructive max-w-xs truncate",
       render: (l) => l.error_message ?? "",
     },
   ];
@@ -73,7 +74,7 @@ function SyncPage() {
     <div className="p-6 space-y-4">
       <PageHeader
         title="Sync activity"
-        description="Live log of resource discovery runs across providers."
+        description="Live log of resource discovery runs across providers"
       />
 
       <Card className="p-3">
@@ -95,7 +96,7 @@ function SyncPage() {
         totalItems={items.length}
         isLoading={!data}
         empty={
-          <div className="px-4 py-8 text-center text-xs text-muted-foreground">No sync runs match.</div>
+          <div className="px-4 py-8 text-center text-xs text-muted-foreground">No sync runs match</div>
         }
       />
     </div>

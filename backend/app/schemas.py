@@ -116,6 +116,7 @@ class CredentialResponse(BaseModel):
 class SyncLogResponse(BaseModel):
     id: int
     provider: str | None = None
+    credential_name: str | None = None
     status: str
     servers_added: int
     servers_updated: int
@@ -141,6 +142,8 @@ class UserResponse(BaseModel):
     is_active: bool
     permissions: dict = {}
     group_ids: list[int] = []
+    auth_source: str = "local"
+    ldap_group_ids: list[int] = []
     created_at: datetime | None = None
 
     model_config = {"from_attributes": True}
@@ -150,6 +153,8 @@ class UserResponse(BaseModel):
 class UserUpdate(BaseModel):
     full_name: str | None = None
     username: str | None = None
+    auth_source: Literal["local", "ldap"] | None = None
+    password: str | None = None
 
 
 class ChangePasswordRequest(BaseModel):

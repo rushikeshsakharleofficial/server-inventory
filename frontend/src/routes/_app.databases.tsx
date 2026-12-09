@@ -146,7 +146,7 @@ function DatabasesPage() {
         onPageSizeChange={setPageSize}
         isLoading={isLoading}
         error={error ? (error as Error).message : null}
-        empty={<EmptyState title="No databases match" description="Adjust filters or run a sync." />}
+        empty={<EmptyState title="No databases match" description="Adjust filters or run a sync" />}
       />
     </div>
   );

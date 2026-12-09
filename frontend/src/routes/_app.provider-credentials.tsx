@@ -3,17 +3,17 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, type Page, type Server } from "@/lib/api";
 import { useCurrentUser } from "@/lib/auth";
-import { confirmAsync } from "@/components/ui-bits";
+import { confirmAsync, PageHeader } from "@/components/ui-bits";
 import { SmartTable, type SmartTableColumn } from "@/components/SmartTable";
 import { toast } from "sonner";
 import {
-  Copy, Eye, EyeOff, ExternalLink, Shield, KeyRound,
+  Copy, Eye, EyeOff, ExternalLink,
   Search, Plus, X, Check, History, Pencil,
-  Lock, AlertTriangle, RefreshCw, Cloud,
+  Lock, RefreshCw,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_app/provider-credentials")({
-  head: () => ({ meta: [{ title: "Provider Credentials — System Control" }] }),
+  head: () => ({ meta: [{ title: "Provider credentials — System Control" }] }),
   component: ProviderCredentialsPage,
 });
 
@@ -30,25 +30,25 @@ interface Cred {
 
 // ─── Provider meta ────────────────────────────────────────────────────────────
 
-const PROVIDER_META: Record<string, { type: string; color: string; bg: string; initials: string }> = {
-  ovh:          { type: "Cloud",       color: "#1565c0", bg: "#e3f2fd", initials: "OVH" },
-  contabo:      { type: "VPS",         color: "#6a1b9a", bg: "#f3e5f5", initials: "CO" },
-  hetzner:      { type: "Cloud",       color: "#d32f2f", bg: "#ffebee", initials: "HZ" },
-  wavecom:      { type: "Hosting",     color: "#00796b", bg: "#e0f2f1", initials: "WC" },
-  linode:       { type: "Cloud",       color: "#00897b", bg: "#e0f2f1", initials: "LN" },
-  hivelocity:   { type: "IP / DC",     color: "#e65100", bg: "#fff3e0", initials: "HV" },
-  racknerd:     { type: "VPS",         color: "#1565c0", bg: "#e3f2fd", initials: "RN" },
-  hostkey:      { type: "Hosting",     color: "#37474f", bg: "#eceff1", initials: "HK" },
-  ipxo:         { type: "IP Lease",    color: "#6d4c41", bg: "#efebe9", initials: "IX" },
-  hostwind:     { type: "Cloud",       color: "#0277bd", bg: "#e1f5fe", initials: "HW" },
-  rackzar:      { type: "VPS",         color: "#558b2f", bg: "#f1f8e9", initials: "RZ" },
-  colocrossing: { type: "Colocation",  color: "#00acc1", bg: "#e0f7fa", initials: "CC" },
-  aws:          { type: "Cloud",       color: "#ff9900", bg: "#fff8e1", initials: "AWS" },
-  gcp:          { type: "Cloud",       color: "#1a73e8", bg: "#e8f0fe", initials: "GCP" },
-  azure:        { type: "Cloud",       color: "#0078d4", bg: "#e3f2fd", initials: "AZ" },
-  digitalocean: { type: "Cloud",       color: "#0080ff", bg: "#e3f2fd", initials: "DO" },
+const PROVIDER_META: Record<string, { type: string; initials: string }> = {
+  ovh:          { type: "Cloud", initials: "OVH" },
+  contabo:      { type: "VPS", initials: "CO" },
+  hetzner:      { type: "Cloud", initials: "HZ" },
+  wavecom:      { type: "Hosting", initials: "WC" },
+  linode:       { type: "Cloud", initials: "LN" },
+  hivelocity:   { type: "IP / DC", initials: "HV" },
+  racknerd:     { type: "VPS", initials: "RN" },
+  hostkey:      { type: "Hosting", initials: "HK" },
+  ipxo:         { type: "IP Lease", initials: "IX" },
+  hostwind:     { type: "Cloud", initials: "HW" },
+  rackzar:      { type: "VPS", initials: "RZ" },
+  colocrossing: { type: "Colocation", initials: "CC" },
+  aws:          { type: "Cloud", initials: "AWS" },
+  gcp:          { type: "Cloud", initials: "GCP" },
+  azure:        { type: "Cloud", initials: "AZ" },
+  digitalocean: { type: "Cloud", initials: "DO" },
 };
-const provMeta = (p: string) => PROVIDER_META[p.toLowerCase()] ?? { type: "Provider", color: "#6b7280", bg: "#f3f4f6", initials: p.slice(0, 2).toUpperCase() };
+const provMeta = (p: string) => PROVIDER_META[p.toLowerCase()] ?? { type: "Provider", initials: p.slice(0, 2).toUpperCase() };
 
 // ─── Seed demo credentials if table empty ────────────────────────────────────
 
@@ -66,15 +66,8 @@ function relativeTime(ts: string | null): string {
 }
 
 function TagBadge({ tag }: Readonly<{ tag: string }>) {
-  const colors: Record<string, string> = {
-    production: "#16a34a", cloud: "#2563eb", vps: "#7c3aed", hosting: "#d97706",
-    email: "#0891b2", "ip-provider": "#dc2626", dc: "#374151", us: "#1d4ed8",
-    europe: "#0369a1", india: "#b45309", global: "#047857", "ip-lease": "#7c3aed",
-    colocation: "#0e7490",
-  };
-  const c = colors[tag] ?? "#6b7280";
   return (
-    <span style={{ fontSize: 10, fontWeight: 600, color: c, background: c + "15", border: `1px solid ${c}30`, borderRadius: 5, padding: "1px 7px", whiteSpace: "nowrap" }}>
+    <span className="whitespace-nowrap rounded-md border border-border bg-muted px-2 py-px text-[11px] font-medium text-muted-foreground">
       {tag}
     </span>
   );
@@ -82,7 +75,7 @@ function TagBadge({ tag }: Readonly<{ tag: string }>) {
 
 function MfaBadge({ enabled }: Readonly<{ enabled: boolean }>) {
   return (
-    <span style={{ fontSize: 10, fontWeight: 700, color: enabled ? "#16a34a" : "#dc2626", background: enabled ? "#f0fdf4" : "#fef2f2", border: `1px solid ${enabled ? "#bbf7d0" : "#fecaca"}`, borderRadius: 5, padding: "2px 8px" }}>
+    <span className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${enabled ? "border-success/20 bg-success/10 text-success" : "border-destructive/20 bg-destructive/10 text-destructive"}`}>
       {enabled ? "Yes" : "No"}
     </span>
   );
@@ -134,12 +127,11 @@ function CopyBtn({ value, label, title, isSecret = false, credId, field, isAdmin
     setCopied(true); setTimeout(() => setCopied(false), 2000);
   }
 
-  const sz = small ? 11 : 12;
   return (
     <button onClick={handleCopy} title={title}
-      style={{ padding: small ? "2px 4px" : "3px 6px", borderRadius: 5, border: "1px solid #e5e7eb", background: copied ? "#f0fdf4" : "#fff", cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 3, color: copied ? "#16a34a" : "#6b7280", transition: "all 0.15s" }}>
-      {copied ? <Check style={{ width: sz, height: sz }} /> : <Copy style={{ width: sz, height: sz }} />}
-      {label && <span style={{ fontSize: 10, fontWeight: 600 }}>{label}</span>}
+      className={`inline-flex cursor-pointer items-center gap-1 rounded-md border border-border transition-colors hover:bg-muted ${small ? "px-1 py-0.5" : "px-1.5 py-1"} ${copied ? "bg-success/10 text-success" : "bg-surface text-muted-foreground"}`}>
+      {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
+      {label && <span className="text-[11px] font-medium">{label}</span>}
     </button>
   );
 }
@@ -162,8 +154,8 @@ function RevealBtn({ credId, field = "password", onReveal }: Readonly<{
     finally { setLoading(false); }
   }
   return (
-    <button onClick={handle} title="Reveal password" style={{ padding: "3px 5px", borderRadius: 5, border: "1px solid #e5e7eb", background: "#fff", cursor: "pointer", color: "#6b7280" }}>
-      {loading ? <RefreshCw className="animate-spin" style={{ width: 11, height: 11 }} /> : <Eye style={{ width: 11, height: 11 }} />}
+    <button onClick={handle} title="Reveal password" className="cursor-pointer rounded-md border border-border bg-surface px-1 py-1 text-muted-foreground hover:bg-muted">
+      {loading ? <RefreshCw className="size-3 animate-spin" /> : <Eye className="size-3" />}
     </button>
   );
 }
@@ -173,19 +165,19 @@ function RevealBtn({ credId, field = "password", onReveal }: Readonly<{
 function PasswordCell({ cred, isAdmin }: Readonly<{ cred: Cred; isAdmin: boolean }>) {
   const [revealed, setRevealed] = useState<string | null>(null);
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
-      <span style={{ fontFamily: "monospace", fontSize: 12, letterSpacing: "0.1em", color: "#374151" }}>
+    <div className="flex items-center gap-1">
+      <span className="font-mono text-xs text-foreground">
         {revealed ?? "••••••••••••"}
       </span>
       {revealed && (
-        <button onClick={() => setRevealed(null)} title="Hide" style={{ padding: "2px 4px", borderRadius: 4, border: "1px solid #e5e7eb", background: "#fff", cursor: "pointer", color: "#6b7280" }}>
-          <EyeOff style={{ width: 11, height: 11 }} />
+        <button onClick={() => setRevealed(null)} title="Hide" className="cursor-pointer rounded border border-border bg-surface px-1 py-0.5 text-muted-foreground hover:bg-muted">
+          <EyeOff className="size-3" />
         </button>
       )}
       {!revealed && isAdmin && (
         <RevealBtn credId={cred.id} onReveal={setRevealed} />
       )}
-      <CopyBtn title="Copy Password" isSecret credId={cred.id} field="password" isAdmin={isAdmin} label="Copy" small />
+      <CopyBtn title="Copy password" isSecret credId={cred.id} field="password" isAdmin={isAdmin} label="Copy" small />
     </div>
   );
 }
@@ -203,67 +195,67 @@ function DetailsDrawer({ cred, isAdmin, onClose, onEdit }: Readonly<{
   const mfaOn = cfg.mfa_enabled === "true";
 
   return (
-    <div style={{ width: 340, height: "100%", display: "flex", flexDirection: "column", background: "#fff", borderLeft: "1px solid #f1f5f9" }}>
+    <div className="flex h-full w-[340px] flex-col border-l border-border bg-surface">
       {/* Header */}
-      <div style={{ padding: "16px 20px 12px", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", gap: 12 }}>
-        <div style={{ width: 44, height: 44, borderRadius: 12, background: m.bg, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, overflow: "hidden" }}>
+      <div className="flex items-center gap-3 border-b border-border px-5 pb-3 pt-4">
+        <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
           {(cred.config.logo_data || cred.config.logo_url)
-            ? <img src={cred.config.logo_data || cred.config.logo_url} alt={cred.name} style={{ width: 36, height: 36, objectFit: "contain" }} onError={e => { (e.target as HTMLImageElement).style.display = "none"; }} />
-            : <span style={{ fontSize: 11, fontWeight: 800, color: m.color }}>{m.initials}</span>
+            ? <img src={cred.config.logo_data || cred.config.logo_url} alt={cred.name} className="size-9 object-contain" onError={e => { (e.target as HTMLImageElement).hidden = true; }} />
+            : <span className="text-[11px] font-medium text-muted-foreground">{m.initials}</span>
           }
         </div>
         <div className="flex-1 min-w-0">
-          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <span style={{ fontSize: 14, fontWeight: 700, color: "#111827" }}>{cred.name}</span>
-            <span style={{ fontSize: 10, fontWeight: 600, color: cred.is_active ? "#16a34a" : "#6b7280", background: cred.is_active ? "#f0fdf4" : "#f9fafb", border: `1px solid ${cred.is_active ? "#bbf7d0" : "#e5e7eb"}`, borderRadius: 5, padding: "1px 6px" }}>
+          <div className="flex items-center gap-1.5">
+            <span className="text-sm font-medium text-foreground">{cred.name}</span>
+            <span className={`rounded-md border px-1.5 py-px text-[11px] font-medium ${cred.is_active ? "border-success/20 bg-success/10 text-success" : "border-border bg-muted text-muted-foreground"}`}>
               {cred.is_active ? "Active" : "Inactive"}
             </span>
           </div>
-          <div style={{ fontSize: 11, color: "#6b7280", marginTop: 1 }}>{m.type}</div>
+          <div className="mt-px text-[11px] text-muted-foreground">{m.type}</div>
         </div>
-        <button onClick={onClose} style={{ padding: 4, borderRadius: 6, border: "none", background: "transparent", cursor: "pointer", color: "#9ca3af" }}>
-          <X style={{ width: 15, height: 15 }} />
+        <button onClick={onClose} className="cursor-pointer rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+          <X className="size-4" />
         </button>
       </div>
 
       {/* Tabs */}
-      <div style={{ display: "flex", borderBottom: "1px solid #f1f5f9", padding: "0 20px" }}>
+      <div className="flex border-b border-border px-5">
         {(["details", "audit", "notes"] as const).map(t => (
           <button key={t} onClick={() => setTab(t)}
-            style={{ padding: "8px 12px", fontSize: 12, fontWeight: 600, border: "none", background: "transparent", cursor: "pointer", borderBottom: `2px solid ${tab === t ? "#3b82f6" : "transparent"}`, color: tab === t ? "#3b82f6" : "#6b7280", textTransform: "capitalize" }}>
-            {t === "audit" ? "Audit Log" : t.charAt(0).toUpperCase() + t.slice(1)}
+            className={`cursor-pointer border-b-2 px-3 py-2 text-xs font-medium transition-colors ${tab === t ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
+            {t === "audit" ? "Audit log" : t.charAt(0).toUpperCase() + t.slice(1)}
           </button>
         ))}
       </div>
 
       {/* Body */}
-      <div style={{ flex: 1, overflowY: "auto", padding: "16px 20px" }}>
+      <div className="flex-1 overflow-y-auto px-5 py-4">
         {tab === "details" && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          <div className="flex flex-col gap-3.5">
             <DrawerRow label="Login URL">
-              {isSshRdp(cfg) ? <span style={{ fontSize: 12, color: "#9ca3af" }}>N/A</span> : (
+              {isSshRdp(cfg) ? <span className="text-xs text-muted-foreground">N/A</span> : (
                 <>
-                  <a href={cfg.login_url} target="_blank" rel="noreferrer" style={{ fontSize: 12, color: "#3b82f6", textDecoration: "none" }}>{cfg.login_url}</a>
-                  <div style={{ display: "flex", gap: 4 }}>
+                  <a href={cfg.login_url} target="_blank" rel="noreferrer" className="text-xs text-info hover:underline">{cfg.login_url}</a>
+                  <div className="flex gap-1">
                     <CopyBtn value={cfg.login_url} title="Copy URL" small />
-                    <a href={cfg.login_url} target="_blank" rel="noreferrer" style={{ padding: "2px 4px", borderRadius: 4, border: "1px solid #e5e7eb", background: "#fff", color: "#6b7280", display: "inline-flex" }}>
-                      <ExternalLink style={{ width: 11, height: 11 }} />
+                    <a href={cfg.login_url} target="_blank" rel="noreferrer" className="inline-flex rounded border border-border bg-surface px-1 py-0.5 text-muted-foreground hover:bg-muted">
+                      <ExternalLink className="size-3" />
                     </a>
                   </div>
                 </>
               )}
             </DrawerRow>
-            <DrawerRow label="Username / Email">
-              <span style={{ fontSize: 12, color: "#374151" }}>{cfg.username ?? "—"}</span>
-              <CopyBtn value={cfg.username} title="Copy Username" small />
+            <DrawerRow label="Username / email">
+              <span className="text-xs text-foreground">{cfg.username ?? "—"}</span>
+              <CopyBtn value={cfg.username} title="Copy username" small />
             </DrawerRow>
             <DrawerRow label="Password">
-              <span style={{ fontFamily: "monospace", fontSize: 12, color: "#374151" }}>{revealed ?? "••••••••••••"}</span>
-              <div style={{ display: "flex", gap: 4 }}>
+              <span className="font-mono text-xs text-foreground">{revealed ?? "••••••••••••"}</span>
+              <div className="flex gap-1">
                 {revealed
-                  ? <button onClick={() => setRevealed(null)} style={{ padding: "2px 4px", borderRadius: 4, border: "1px solid #e5e7eb", background: "#fff", cursor: "pointer", color: "#6b7280" }}><EyeOff style={{ width: 11, height: 11 }} /></button>
+                  ? <button onClick={() => setRevealed(null)} className="cursor-pointer rounded border border-border bg-surface px-1 py-0.5 text-muted-foreground hover:bg-muted"><EyeOff className="size-3" /></button>
                   : isAdmin && <RevealBtn credId={cred.id} onReveal={setRevealed} />}
-                <CopyBtn title="Copy Password" isSecret credId={cred.id} field="password" isAdmin={isAdmin} small />
+                <CopyBtn title="Copy password" isSecret credId={cred.id} field="password" isAdmin={isAdmin} small />
               </div>
             </DrawerRow>
             {isSshRdp(cfg) && (
@@ -271,64 +263,64 @@ function DetailsDrawer({ cred, isAdmin, onClose, onEdit }: Readonly<{
                 <VmScopeValue config={cfg} />
               </DrawerRow>
             )}
-            <DrawerRow label="MFA Status">
+            <DrawerRow label="MFA status">
               <MfaBadge enabled={mfaOn} />
             </DrawerRow>
             <DrawerRow label="Owner">
-              <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <div style={{ width: 22, height: 22, borderRadius: "50%", background: "#dbeafe", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <span style={{ fontSize: 9, fontWeight: 700, color: "#2563eb" }}>{(cfg.owner ?? "?").slice(0, 2).toUpperCase()}</span>
+              <div className="flex items-center gap-1.5">
+                <div className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-muted">
+                  <span className="text-[11px] font-medium text-muted-foreground">{(cfg.owner ?? "?").slice(0, 2).toUpperCase()}</span>
                 </div>
-                <span style={{ fontSize: 12, color: "#374151" }}>{cfg.owner ?? "—"}</span>
+                <span className="text-xs text-foreground">{cfg.owner ?? "—"}</span>
               </div>
             </DrawerRow>
             {tags.length > 0 && (
               <DrawerRow label="Tags">
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                <div className="flex flex-wrap gap-1">
                   {tags.map(t => <TagBadge key={t} tag={t} />)}
                 </div>
               </DrawerRow>
             )}
-            <DrawerRow label="Last Updated">
-              <span style={{ fontSize: 12, color: "#374151" }}>{cred.created_at ? new Date(cred.created_at).toLocaleString("en-GB") : "—"}</span>
+            <DrawerRow label="Last updated">
+              <span className="text-xs text-foreground">{cred.created_at ? new Date(cred.created_at).toLocaleString("en-GB") : "—"}</span>
             </DrawerRow>
             {cfg.notes && (
               <div>
-                <div style={{ fontSize: 10, fontWeight: 700, color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 4 }}>Notes</div>
-                <p style={{ fontSize: 12, color: "#374151", lineHeight: 1.6, margin: 0 }}>{cfg.notes}</p>
+                <div className="mb-1 text-[11px] font-medium text-muted-foreground">Notes</div>
+                <p className="text-xs leading-relaxed text-foreground">{cfg.notes}</p>
               </div>
             )}
           </div>
         )}
         {tab === "audit" && (
-          <div style={{ fontSize: 12, color: "#6b7280", textAlign: "center", padding: "32px 0" }}>
-            <History style={{ width: 24, height: 24, margin: "0 auto 8px", opacity: 0.3 }} />
-            Audit events logged in Event Logs.
+          <div className="py-8 text-center text-xs text-muted-foreground">
+            <History className="mx-auto mb-2 size-6 opacity-30" />
+            Audit events logged in Event Logs
           </div>
         )}
         {tab === "notes" && (
-          <p style={{ fontSize: 13, color: "#374151", lineHeight: 1.7, margin: 0 }}>{cfg.notes || "No notes added."}</p>
+          <p className="text-[13px] leading-relaxed text-foreground">{cfg.notes || "No notes added"}</p>
         )}
       </div>
 
       {/* Footer actions */}
-      <div style={{ padding: "12px 16px", borderTop: "1px solid #f1f5f9", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+      <div className="grid grid-cols-2 gap-2 border-t border-border px-4 py-3">
         {!isSshRdp(cfg) && (
           <>
             <a href={cfg.login_url} target="_blank" rel="noreferrer"
-              style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 5, padding: "8px", borderRadius: 8, border: "1px solid #e5e7eb", background: "#fff", textDecoration: "none", color: "#374151", fontSize: 12, fontWeight: 600 }}>
-              <ExternalLink style={{ width: 13, height: 13 }} /> Open Login
+              className="flex items-center justify-center gap-1 rounded-lg border border-border bg-surface p-2 text-xs font-medium text-foreground hover:bg-muted">
+              <ExternalLink className="size-3.5" /> Open login
             </a>
             <CopyBtn value={cfg.login_url} title="URL" label="Copy URL" small={false} />
           </>
         )}
-        <CopyBtn value={cfg.username} title="Username" label="Copy Username" small={false} />
-        <CopyBtn title="Copy Password" isSecret credId={cred.id} field="password" isAdmin={isAdmin} label="Copy Password" />
+        <CopyBtn value={cfg.username} title="Username" label="Copy username" small={false} />
+        <CopyBtn title="Copy password" isSecret credId={cred.id} field="password" isAdmin={isAdmin} label="Copy password" />
       </div>
-      <div style={{ padding: "0 16px 16px" }}>
+      <div className="px-4 pb-4">
         <button onClick={() => onEdit(cred)}
-          style={{ width: "100%", padding: "9px", borderRadius: 8, border: "1px solid #e5e7eb", background: "#fff", cursor: "pointer", fontSize: 12, fontWeight: 600, color: "#374151", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
-          Edit Credential
+          className="flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-surface p-2 text-xs font-medium text-foreground hover:bg-muted">
+          Edit credential
         </button>
       </div>
     </div>
@@ -338,8 +330,8 @@ function DetailsDrawer({ cred, isAdmin, onClose, onEdit }: Readonly<{
 function DrawerRow({ label, children }: Readonly<{ label: string; children: React.ReactNode }>) {
   return (
     <div>
-      <div style={{ fontSize: 10, fontWeight: 700, color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 4 }}>{label}</div>
-      <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>{children}</div>
+      <div className="mb-1 text-[11px] font-medium text-muted-foreground">{label}</div>
+      <div className="flex flex-wrap items-center gap-1.5">{children}</div>
     </div>
   );
 }
@@ -451,25 +443,25 @@ function CredModal({ initial, onClose, onSave }: Readonly<{
   }
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", zIndex: 50, display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <div style={{ background: "#fff", borderRadius: 16, width: 520, maxHeight: "90vh", overflowY: "auto", boxShadow: "0 20px 60px rgba(0,0,0,0.15)" }}>
-        <div style={{ padding: "20px 24px 16px", borderBottom: "1px solid #f1f5f9", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <h2 style={{ fontSize: 15, fontWeight: 700, color: "#111827", margin: 0 }}>{initial ? "Edit Credential" : "Add Credential"}</h2>
-          <button onClick={onClose} style={{ border: "none", background: "none", cursor: "pointer", color: "#9ca3af" }}><X style={{ width: 16, height: 16 }} /></button>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+      <div className="max-h-[90vh] w-[520px] overflow-y-auto rounded-lg bg-surface shadow-lg">
+        <div className="flex items-center justify-between border-b border-border px-6 pb-4 pt-5">
+          <h2 className="text-[15px] font-medium text-foreground">{initial ? "Edit credential" : "Add credential"}</h2>
+          <button onClick={onClose} className="cursor-pointer text-muted-foreground hover:text-foreground"><X className="size-4" /></button>
         </div>
-        <form onSubmit={submit} style={{ padding: "20px 24px", display: "flex", flexDirection: "column", gap: 14 }}>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+        <form onSubmit={submit} className="flex flex-col gap-3.5 px-6 py-5">
+          <div className="grid grid-cols-2 gap-3">
             <Field label="Platform name *"><input required value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value, provider: f.provider || e.target.value.toLowerCase().replace(/[^a-z0-9]/g, "") }))} placeholder="OVH Cloud" /></Field>
             <Field label="Login URL"><input value={isSshRdp(form) ? "" : form.login_url} onChange={set("login_url")} disabled={isSshRdp(form)} placeholder={isSshRdp(form) ? "N/A" : "https://..."} /></Field>
           </div>
           <Field label="Logo">
-            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            <div className="flex items-center gap-1.5">
               {(form.logo_data || form.logo_url) && (
-                <img src={form.logo_data || form.logo_url} alt="logo" style={{ height: 28, width: 28, objectFit: "contain", borderRadius: 4, border: "1px solid #e5e7eb", flexShrink: 0 }} onError={e => { (e.target as HTMLImageElement).style.display = "none"; }} />
+                <img src={form.logo_data || form.logo_url} alt="logo" className="size-7 shrink-0 rounded border border-border object-contain" onError={e => { (e.target as HTMLImageElement).hidden = true; }} />
               )}
-              <label style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "7px 10px", fontSize: 12, fontWeight: 500, background: "#f3f4f6", border: "1px solid #e5e7eb", borderRadius: 6, cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0 }}>
+              <label className="inline-flex shrink-0 cursor-pointer items-center gap-1 whitespace-nowrap rounded-md border border-border bg-muted px-2.5 py-2 text-xs font-medium hover:bg-muted/70">
                 Upload{" "}
-                <input type="file" accept="image/*" style={{ display: "none" }} onChange={e => {
+                <input type="file" accept="image/*" className="hidden" onChange={e => {
                   const file = e.target.files?.[0];
                   if (!file) return;
                   const reader = new FileReader();
@@ -477,24 +469,24 @@ function CredModal({ initial, onClose, onSave }: Readonly<{
                   reader.readAsDataURL(file);
                 }} />
               </label>
-              <input value={form.logo_url} onChange={e => setForm(f => ({ ...f, logo_url: e.target.value, logo_data: "" }))} placeholder="Or paste URL…" style={{ flex: 1 }} />
+              <input value={form.logo_url} onChange={e => setForm(f => ({ ...f, logo_url: e.target.value, logo_data: "" }))} placeholder="Or paste URL…" className="flex-1" />
               {form.logo_data && (
-                <button type="button" onClick={() => setForm(f => ({ ...f, logo_data: "" }))} style={{ fontSize: 11, color: "#ef4444", background: "none", border: "none", cursor: "pointer", flexShrink: 0 }}>✕</button>
+                <button type="button" onClick={() => setForm(f => ({ ...f, logo_data: "" }))} className="shrink-0 cursor-pointer text-[11px] text-destructive">✕</button>
               )}
             </div>
           </Field>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-            <Field label="Username / Email"><input value={form.username} onChange={set("username")} placeholder="user@example.com" /></Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Username / email"><input value={form.username} onChange={set("username")} placeholder="user@example.com" /></Field>
             <Field label="Password">
-              <div style={{ position: "relative" }}>
-                <input type={showPw ? "text" : "password"} value={form.password} onChange={set("password")} placeholder={initial ? "Leave blank to keep" : "Enter password"} style={{ paddingRight: 32 }} />
-                <button type="button" onClick={() => setShowPw(p => !p)} style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", border: "none", background: "none", cursor: "pointer", color: "#9ca3af" }}>
-                  {showPw ? <EyeOff style={{ width: 13, height: 13 }} /> : <Eye style={{ width: 13, height: 13 }} />}
+              <div className="relative">
+                <input type={showPw ? "text" : "password"} value={form.password} onChange={set("password")} placeholder={initial ? "Leave blank to keep" : "Enter password"} className="pr-8!" />
+                <button type="button" onClick={() => setShowPw(p => !p)} className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground">
+                  {showPw ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
                 </button>
               </div>
             </Field>
           </div>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <div className="grid grid-cols-2 gap-3">
             <Field label="Provider type">
               <select value={form.provider_type} onChange={set("provider_type")}>
                 {["Cloud","VPS","Hosting","IP Lease","IP / DC","Colocation","Domain","SMTP","SSH/RDP","Other"].map(o => <option key={o}>{o}</option>)}
@@ -518,7 +510,7 @@ function CredModal({ initial, onClose, onSave }: Readonly<{
               {form.scope === "specific" && <VmPicker value={form.server_ids} onChange={server_ids => setForm(f => ({ ...f, server_ids }))} />}
             </>
           )}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+          <div className="grid grid-cols-2 gap-3">
             <Field label="Owner"><input value={form.owner} onChange={set("owner")} placeholder="Rushikesh" /></Field>
             <Field label="Status">
               <select value={form.status} onChange={set("status")}>
@@ -530,10 +522,10 @@ function CredModal({ initial, onClose, onSave }: Readonly<{
           </div>
           <Field label="Tags (comma-separated)"><input value={form.tags} onChange={set("tags")} placeholder="production, cloud, billing" /></Field>
           <Field label="Notes"><textarea value={form.notes} onChange={set("notes")} rows={2} placeholder="Optional notes..." /></Field>
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, paddingTop: 8, borderTop: "1px solid #f1f5f9" }}>
-            <button type="button" onClick={onClose} style={{ padding: "9px 20px", borderRadius: 8, border: "1px solid #e5e7eb", background: "#fff", cursor: "pointer", fontSize: 13, fontWeight: 600, color: "#374151" }}>Cancel</button>
-            <button type="submit" style={{ padding: "9px 20px", borderRadius: 8, border: "none", background: "#18181b", cursor: "pointer", fontSize: 13, fontWeight: 600, color: "#fff" }}>
-              {initial ? "Save Changes" : "Add Credential"}
+          <div className="flex justify-end gap-2.5 border-t border-border pt-2">
+            <button type="button" onClick={onClose} className="cursor-pointer rounded-lg border border-border bg-surface px-5 py-2 text-[13px] font-medium text-foreground hover:bg-muted">Cancel</button>
+            <button type="submit" className="cursor-pointer rounded-lg bg-primary px-5 py-2 text-[13px] font-medium text-primary-foreground hover:opacity-90">
+              {initial ? "Save changes" : "Add credential"}
             </button>
           </div>
         </form>
@@ -545,13 +537,8 @@ function CredModal({ initial, onClose, onSave }: Readonly<{
 function Field({ label, children }: Readonly<{ label: string; children: React.ReactNode }>) {
   return (
     <div>
-      <label style={{ fontSize: 11, fontWeight: 600, color: "#374151", display: "block", marginBottom: 5 }}>{label}</label>
-      <div style={{ fontSize: 13 }}>{children}</div>
-      <style>{`
-        input, select, textarea { width: 100%; box-sizing: border-box; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px 10px; font-size: 13px; color: #111827; outline: none; background: #fff; }
-        input:focus, select:focus, textarea:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
-        textarea { resize: vertical; font-family: inherit; }
-      `}</style>
+      <label className="mb-1 block text-[11px] font-medium text-foreground">{label}</label>
+      <div className="text-[13px] [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-border [&_input]:bg-surface [&_input]:px-2.5 [&_input]:py-2 [&_input]:text-[13px] [&_input]:text-foreground [&_input]:outline-none [&_input:focus]:ring-2 [&_input:focus]:ring-ring [&_select]:w-full [&_select]:rounded-lg [&_select]:border [&_select]:border-border [&_select]:bg-surface [&_select]:px-2.5 [&_select]:py-2 [&_select]:text-[13px] [&_select]:text-foreground [&_select]:outline-none [&_select:focus]:ring-1 [&_select:focus]:ring-ring [&_textarea]:w-full [&_textarea]:rounded-lg [&_textarea]:border [&_textarea]:border-border [&_textarea]:bg-surface [&_textarea]:px-2.5 [&_textarea]:py-2 [&_textarea]:text-[13px] [&_textarea]:text-foreground [&_textarea]:outline-none [&_textarea:focus]:ring-1 [&_textarea:focus]:ring-ring [&_textarea]:resize-y">{children}</div>
     </div>
   );
 }
@@ -566,16 +553,16 @@ function buildColumns(isAdmin: boolean, setEditCred: (c: Cred) => void, deleteMu
       render: (cred) => {
         const m = provMeta(cred.provider);
         return (
-          <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
-            <div style={{ width: 34, height: 34, borderRadius: 9, background: m.bg, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, overflow: "hidden" }}>
+          <div className="flex items-center gap-2">
+            <div className="flex size-[34px] shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted">
               {(cred.config.logo_data || cred.config.logo_url)
-                ? <img src={cred.config.logo_data || cred.config.logo_url} alt={cred.name} style={{ width: 28, height: 28, objectFit: "contain" }} onError={e => { (e.target as HTMLImageElement).style.display = "none"; }} />
-                : <span style={{ fontSize: 9, fontWeight: 800, color: m.color }}>{m.initials}</span>
+                ? <img src={cred.config.logo_data || cred.config.logo_url} alt={cred.name} className="size-7 object-contain" onError={e => { (e.target as HTMLImageElement).hidden = true; }} />
+                : <span className="text-[11px] font-medium text-muted-foreground">{m.initials}</span>
               }
             </div>
             <div>
-              <div style={{ fontWeight: 600, color: "#111827" }}>{cred.name}</div>
-              <div style={{ fontSize: 10, color: "#9ca3af" }}>{m.type}</div>
+              <div className="font-medium text-foreground">{cred.name}</div>
+              <div className="text-[11px] text-muted-foreground">{m.type}</div>
             </div>
           </div>
         );
@@ -588,13 +575,13 @@ function buildColumns(isAdmin: boolean, setEditCred: (c: Cred) => void, deleteMu
         const cfg = cred.config;
         if (isSshRdp(cfg)) return <span style={{ fontSize: 12, color: "#9ca3af" }}>N/A</span>;
         return (
-          <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
+          <div className="flex items-center gap-1">
             <a href={cfg.login_url} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()}
-              style={{ color: "#3b82f6", fontSize: 12, textDecoration: "none", maxWidth: 130, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "block" }}>
+              className="block max-w-[130px] truncate text-xs text-info hover:underline">
               {(cfg.login_url ?? "").replace(/^https?:\/\//, "")}
             </a>
-            <a href={cfg.login_url} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()} style={{ color: "#9ca3af", flexShrink: 0 }}>
-              <ExternalLink style={{ width: 11, height: 11 }} />
+            <a href={cfg.login_url} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()} className="shrink-0 text-muted-foreground hover:text-foreground">
+              <ExternalLink className="size-3" />
             </a>
             <div onClick={e => e.stopPropagation()}>
               <CopyBtn value={cfg.login_url} title="Copy URL" small />
@@ -605,14 +592,14 @@ function buildColumns(isAdmin: boolean, setEditCred: (c: Cred) => void, deleteMu
     },
     {
       key: "username",
-      header: "Username / Email",
+      header: "Username / email",
       render: (cred) => {
         const cfg = cred.config;
         return (
-          <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
-            <span style={{ fontSize: 12, color: "#374151", maxWidth: 130, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{cfg.username ?? "—"}</span>
+          <div className="flex items-center gap-1">
+            <span className="max-w-[130px] truncate text-xs text-foreground">{cfg.username ?? "—"}</span>
             <div onClick={e => e.stopPropagation()}>
-              <CopyBtn value={cfg.username} title="Copy Username" small />
+              <CopyBtn value={cfg.username} title="Copy username" small />
             </div>
           </div>
         );
@@ -638,7 +625,7 @@ function buildColumns(isAdmin: boolean, setEditCred: (c: Cred) => void, deleteMu
       render: (cred) => {
         const tags = (cred.config.tags ?? "").split(",").map(t => t.trim()).filter(Boolean);
         return (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 3 }}>
+          <div className="flex flex-wrap gap-1">
             {tags.slice(0, 2).map(t => <TagBadge key={t} tag={t} />)}
           </div>
         );
@@ -650,42 +637,42 @@ function buildColumns(isAdmin: boolean, setEditCred: (c: Cred) => void, deleteMu
       render: (cred) => {
         const cfg = cred.config;
         return (
-          <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
-            <div style={{ width: 22, height: 22, borderRadius: "50%", background: "#dbeafe", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-              <span style={{ fontSize: 9, fontWeight: 700, color: "#2563eb" }}>{(cfg.owner ?? "?").split(" ").map((w: string) => w[0]).join("").slice(0, 2).toUpperCase()}</span>
+          <div className="flex items-center gap-1">
+            <div className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-muted">
+              <span className="text-[11px] font-medium text-muted-foreground">{(cfg.owner ?? "?").split(" ").map((w: string) => w[0]).join("").slice(0, 2).toUpperCase()}</span>
             </div>
-            <span style={{ fontSize: 12, color: "#374151" }}>{(cfg.owner ?? "—").split(" ")[0]}</span>
+            <span className="text-xs text-foreground">{(cfg.owner ?? "—").split(" ")[0]}</span>
           </div>
         );
       },
     },
     {
       key: "last_updated",
-      header: "Last Updated",
+      header: "Last updated",
       className: "whitespace-nowrap",
       render: (cred) => (
-        <span style={{ fontSize: 12, color: "#6b7280" }}>{relativeTime(cred.created_at)}</span>
+        <span className="text-xs text-muted-foreground">{relativeTime(cred.created_at)}</span>
       ),
     },
     {
       key: "actions",
       header: "Actions",
       render: (cred) => (
-        <div style={{ display: "flex", alignItems: "center", gap: 4 }} onClick={e => e.stopPropagation()}>
+        <div className="flex items-center gap-1" onClick={e => e.stopPropagation()}>
           {!isSshRdp(cred.config) && (
-            <a href={cred.config.login_url} target="_blank" rel="noreferrer" title="Open login" style={{ padding: "4px", borderRadius: 5, border: "1px solid #e5e7eb", background: "#fff", color: "#6b7280", display: "inline-flex" }}>
-            <ExternalLink style={{ width: 12, height: 12 }} />
+            <a href={cred.config.login_url} target="_blank" rel="noreferrer" title="Open login" className="inline-flex rounded-md border border-border bg-surface p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+            <ExternalLink className="size-3" />
           </a>
           )}
           {isAdmin && (
-            <button onClick={() => setEditCred(cred)} title="Edit" style={{ padding: "4px", borderRadius: 5, border: "1px solid #e5e7eb", background: "#fff", color: "#6b7280", cursor: "pointer" }}>
-              <Pencil style={{ width: 12, height: 12 }} />
+            <button onClick={() => setEditCred(cred)} title="Edit" className="cursor-pointer rounded-md border border-border bg-surface p-1 text-muted-foreground hover:bg-muted hover:text-foreground">
+              <Pencil className="size-3" />
             </button>
           )}
           {isAdmin && (
             <button onClick={async () => { if (await confirmAsync(`Delete ${cred.name}?`)) deleteMut.mutate(cred.id); }} title="Delete"
-              style={{ padding: "4px", borderRadius: 5, border: "1px solid #fecaca", background: "#fff", color: "#ef4444", cursor: "pointer" }}>
-              <X style={{ width: 12, height: 12 }} />
+              className="cursor-pointer rounded-md border border-destructive/30 bg-surface p-1 text-destructive hover:bg-destructive/10">
+              <X className="size-3" />
             </button>
           )}
         </div>
@@ -759,7 +746,6 @@ function ProviderCredentialsPage() {
   const active = items.filter(c => c.is_active).length;
   const mfaMissing = items.filter(c => c.config.mfa_enabled !== "true").length;
   const updatedThisWeek = items.filter(c => c.created_at && Date.now() - new Date(c.created_at).getTime() < 7 * 86400000).length;
-  const expiring = 2; // placeholder
 
   const owners = [...new Set(items.map(c => c.config.owner).filter(Boolean))];
   const providers = [...new Set(items.map(c => c.provider))];
@@ -775,36 +761,33 @@ function ProviderCredentialsPage() {
   }
 
   return (
-    <div style={{ display: "flex", height: "100%", overflow: "hidden" }}>
+    <div className="flex h-full overflow-hidden">
       {/* Main content */}
-      <div style={{ flex: 1, overflowY: "auto", padding: 24 }}>
+      <div className="flex-1 overflow-y-auto p-6">
         {/* Header */}
-        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 20 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <Shield style={{ width: 22, height: 22, color: "#3b82f6" }} />
-            <div>
-              <h1 style={{ fontSize: 22, fontWeight: 700, color: "#111827", margin: 0 }}>Provider Credentials</h1>
-              <p style={{ fontSize: 13, color: "#6b7280", margin: "2px 0 0" }}>Secure inventory of cloud provider login URLs, usernames, and protected credentials.</p>
-            </div>
-          </div>
-          <button onClick={() => setEditCred("new")}
-            style={{ display: "flex", alignItems: "center", gap: 6, padding: "9px 16px", borderRadius: 9, border: "none", background: "#18181b", color: "#fff", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
-            <Plus style={{ width: 14, height: 14 }} /> Add Credential
-          </button>
-        </div>
+        <PageHeader
+          title="Provider credentials"
+          description="Secure inventory of cloud provider login URLs, usernames, and protected credentials"
+          actions={
+            <button onClick={() => setEditCred("new")}
+              className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-primary px-4 py-2 text-[13px] font-medium text-primary-foreground hover:opacity-90">
+              <Plus className="size-3.5" /> Add credential
+            </button>
+          }
+        />
 
         {/* Credential type tabs */}
-        <div style={{ display: "flex", gap: 2, marginBottom: 14, background: "#f3f4f6", borderRadius: 10, padding: 3, width: "fit-content" }}>
-          {([["all", "All Credentials"], ["login", "Login Credentials"], ["api", "API Credentials"]] as [string, string][]).map(([v, l]) => {
+        <div className="mb-4 flex w-fit gap-0.5 rounded-lg bg-muted p-1">
+          {([["all", "All credentials"], ["login", "Login credentials"], ["api", "API credentials"]] as [string, string][]).map(([v, l]) => {
             let count: number;
             if (v === "all") count = items.length;
             else if (v === "login") count = items.filter(isLoginCred).length;
             else count = items.filter(isApiCred).length;
             return (
               <button key={v} onClick={() => setCredType(v as "all" | "login" | "api")}
-                style={{ padding: "7px 16px", borderRadius: 8, border: "none", cursor: "pointer", fontSize: 12, fontWeight: 600, background: credType === v ? "#fff" : "transparent", color: credType === v ? "#111827" : "#6b7280", boxShadow: credType === v ? "0 1px 3px rgba(0,0,0,0.1)" : "none", transition: "all 0.15s" }}>
+                className={`cursor-pointer rounded-lg px-4 py-2 text-xs font-medium transition-colors ${credType === v ? "bg-surface text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
                 {l}
-                <span style={{ marginLeft: 6, fontSize: 10, fontWeight: 700, color: credType === v ? "#3b82f6" : "#9ca3af", background: credType === v ? "#eff6ff" : "#e5e7eb", borderRadius: 10, padding: "1px 6px" }}>
+                <span className={`ml-1.5 rounded-full px-1.5 py-px text-[11px] font-medium ${credType === v ? "bg-muted text-foreground" : "bg-muted text-foreground/70"}`}>
                   {count}
                 </span>
               </button>
@@ -813,24 +796,23 @@ function ProviderCredentialsPage() {
         </div>
 
         {/* Filters bar */}
-        <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
-          <div style={{ position: "relative" }}>
-            <Search style={{ position: "absolute", left: 9, top: "50%", transform: "translateY(-50%)", width: 13, height: 13, color: "#9ca3af" }} />
+        <div className="mb-4 flex flex-wrap gap-2">
+          <div className="relative">
+            <Search className="absolute left-[9px] top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search provider..."
-              style={{ paddingLeft: 30, paddingRight: 10, paddingTop: 8, paddingBottom: 8, border: "1px solid #e5e7eb", borderRadius: 9, fontSize: 13, width: 200, outline: "none", background: "#fff", color: "#111827" }} />
+              className="w-[200px] rounded-lg border border-border bg-surface py-2 pl-[30px] pr-2.5 text-[13px] text-foreground outline-none focus:ring-1 focus:ring-ring" />
           </div>
-          <Sel value={providerFilter} onChange={setProviderFilter} opts={[["", "All Providers"], ...providers.map(p => [p, p.charAt(0).toUpperCase() + p.slice(1)] as [string,string])]} />
-          <Sel value={ownerFilter} onChange={setOwnerFilter} opts={[["", "All Owners"], ...owners.map(o => [o, o] as [string,string])]} />
-          <Sel value={statusFilter} onChange={setStatusFilter} opts={[["","All Status"],["active","Active"],["inactive","Inactive"]]} />
+          <Sel value={providerFilter} onChange={setProviderFilter} opts={[["", "All providers"], ...providers.map(p => [p, p.charAt(0).toUpperCase() + p.slice(1)] as [string,string])]} />
+          <Sel value={ownerFilter} onChange={setOwnerFilter} opts={[["", "All owners"], ...owners.map(o => [o, o] as [string,string])]} />
+          <Sel value={statusFilter} onChange={setStatusFilter} opts={[["","All status"],["active","Active"],["inactive","Inactive"]]} />
         </div>
 
         {/* KPI cards */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 12, marginBottom: 20 }}>
-          <KpiCard icon={<Cloud style={{ width: 20, height: 20, color: "#3b82f6" }} />} iconBg="#eff6ff" label="Total Providers" value={total} sub="All connected" />
-          <KpiCard icon={<Check style={{ width: 20, height: 20, color: "#16a34a" }} />} iconBg="#f0fdf4" label="Active Credentials" value={active} sub={`${total ? Math.round(active/total*100) : 0}% active`} />
-          <KpiCard icon={<AlertTriangle style={{ width: 20, height: 20, color: "#f59e0b" }} />} iconBg="#fffbeb" label="MFA Missing" value={mfaMissing} sub="Require attention" />
-          <KpiCard icon={<RefreshCw style={{ width: 20, height: 20, color: "#8b5cf6" }} />} iconBg="#f5f3ff" label="Updated This Week" value={updatedThisWeek} sub="Last 7 days" />
-          <KpiCard icon={<KeyRound style={{ width: 20, height: 20, color: "#ef4444" }} />} iconBg="#fef2f2" label="Expiring Passwords" value={expiring} sub="Within 30 days" />
+        <div className="mb-5 grid grid-cols-4 gap-3">
+          <KpiCard label="Total providers" value={total} sub="All connected" />
+          <KpiCard label="Active credentials" value={active} sub={`${total ? Math.round(active/total*100) : 0}% active`} />
+          <KpiCard label="MFA missing" value={mfaMissing} sub="Require attention" />
+          <KpiCard label="Updated this week" value={updatedThisWeek} sub="Last 7 days" />
         </div>
 
         {/* Table */}
@@ -844,12 +826,12 @@ function ProviderCredentialsPage() {
           totalItems={filtered.length}
           isLoading={listQ.isLoading}
           onRowClick={(cred) => setSelected(selected?.id === cred.id ? null : cred)}
-          rowClassName={(cred) => (selected?.id === cred.id ? "bg-blue-50" : "")}
+          rowClassName={(cred) => (selected?.id === cred.id ? "bg-muted" : "")}
           empty={
-            <div style={{ padding: "64px 0", textAlign: "center" }}>
-              <Lock style={{ width: 32, height: 32, color: "#e5e7eb", margin: "0 auto 10px" }} />
-              <p style={{ color: "#9ca3af", fontSize: 13, margin: 0 }}>No provider credentials added yet.</p>
-              <button onClick={() => setEditCred("new")} style={{ marginTop: 12, padding: "8px 18px", borderRadius: 8, border: "none", background: "#18181b", color: "#fff", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Add Credential</button>
+            <div className="py-16 text-center">
+              <Lock className="mx-auto mb-2.5 size-8 text-muted-foreground/40" />
+              <p className="text-[13px] text-muted-foreground">No provider credentials added yet</p>
+              <button onClick={() => setEditCred("new")} className="mt-3 cursor-pointer rounded-lg bg-primary px-[18px] py-2 text-[13px] font-medium text-primary-foreground hover:opacity-90">Add credential</button>
             </div>
           }
         />
@@ -870,15 +852,12 @@ function ProviderCredentialsPage() {
 
 // ─── Mini helpers ──────────────────────────────────────────────────────────────
 
-function KpiCard({ icon, iconBg, label, value, sub }: Readonly<{ icon: React.ReactNode; iconBg: string; label: string; value: number; sub: string }>) {
+function KpiCard({ label, value, sub }: Readonly<{ label: string; value: number; sub: string }>) {
   return (
-    <div style={{ background: "#fff", borderRadius: 12, border: "1px solid #f1f5f9", boxShadow: "0 1px 4px rgba(15,23,42,0.05)", padding: "14px 16px", display: "flex", alignItems: "center", gap: 12 }}>
-      <div style={{ width: 40, height: 40, borderRadius: 10, background: iconBg, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{icon}</div>
-      <div>
-        <div style={{ fontSize: 9, fontWeight: 700, color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 2 }}>{label}</div>
-        <div style={{ fontSize: 24, fontWeight: 800, color: "#111827", lineHeight: 1 }}>{value}</div>
-        <div style={{ fontSize: 10, color: "#9ca3af", marginTop: 2 }}>{sub}</div>
-      </div>
+    <div className="rounded-lg border border-border bg-surface px-4 py-3.5">
+      <div className="mb-0.5 text-[11px] font-medium text-muted-foreground">{label}</div>
+      <div className="text-2xl font-medium leading-none text-foreground">{value}</div>
+      <div className="mt-0.5 text-[11px] text-muted-foreground">{sub}</div>
     </div>
   );
 }
@@ -886,7 +865,7 @@ function KpiCard({ icon, iconBg, label, value, sub }: Readonly<{ icon: React.Rea
 function Sel({ value, onChange, opts }: Readonly<{ value: string; onChange: (v: string) => void; opts: [string, string][] }>) {
   return (
     <select value={value} onChange={e => onChange(e.target.value)}
-      style={{ padding: "8px 28px 8px 10px", border: "1px solid #e5e7eb", borderRadius: 9, fontSize: 13, background: "#fff", color: "#374151", outline: "none", cursor: "pointer", appearance: "auto" }}>
+      className="cursor-pointer appearance-auto rounded-lg border border-border bg-surface py-2 pl-2.5 pr-7 text-[13px] text-foreground outline-none focus:ring-1 focus:ring-ring">
       {opts.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
     </select>
   );

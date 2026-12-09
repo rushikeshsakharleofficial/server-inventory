@@ -21,7 +21,7 @@ export function ResourceMapDialog({ kind, id, name, onClose }: Readonly<{
 
   let body: React.ReactNode;
   if (isLoading) body = <p className="p-6 text-sm text-muted-foreground">Fetching topology…</p>;
-  else if (error) body = <p className="p-6 text-sm text-red-500">{(error as Error).message}</p>;
+  else if (error) body = <p className="p-6 text-sm text-destructive">{(error as Error).message}</p>;
   else if (!flow || !data?.edges.length) {
     body = <p className="p-6 text-sm text-muted-foreground">The provider returned no connected resources.</p>;
   } else {
@@ -36,7 +36,7 @@ export function ResourceMapDialog({ kind, id, name, onClose }: Readonly<{
     <Modal onClose={onClose} className="bg-background border border-border rounded-lg p-5 w-full max-w-4xl shadow-lg">
       <div role="dialog" aria-modal="true" aria-label={`Resource map: ${name}`} className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold">Resource map: {name}</h2>
+          <h2 className="text-sm font-medium">Resource map: {name}</h2>
           <button onClick={onClose} className="text-sm text-muted-foreground">Close</button>
         </div>
         <div className="rounded-lg border border-border" style={{ height: 420 }}>{body}</div>

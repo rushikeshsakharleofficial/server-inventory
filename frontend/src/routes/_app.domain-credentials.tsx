@@ -110,8 +110,8 @@ function DomainCredentialsPage() {
   return (
     <div className="p-6 space-y-4">
       <PageHeader
-        title="DNS Providers"
-        description="API keys used to discover and sync DNS records for your domains."
+        title="DNS providers"
+        description="API keys used to discover and sync DNS records for your domains"
         actions={
           <div className="flex gap-2">
             <button
@@ -168,7 +168,7 @@ function DomainCredentialsPage() {
                   {c.name}
                 </a>
                 <span
-                  className={`text-[10px] ${c.is_active ? "text-emerald-600" : "text-muted-foreground"}`}
+                  className={`text-[11px] ${c.is_active ? "text-success" : "text-muted-foreground"}`}
                 >
                   {c.is_active ? "Connected" : "Disabled"}
                 </span>
@@ -196,7 +196,7 @@ function DomainCredentialsPage() {
                     (await confirmAsync(`Delete ${c.name} and its DNS records?`)) &&
                     del.mutate(c.id)
                   }
-                  className="p-1.5 hover:bg-muted rounded-md text-red-600"
+                  className="p-1.5 hover:bg-muted rounded-md text-destructive"
                 >
                   <Trash2 className="size-3.5" />
                 </button>
@@ -210,7 +210,7 @@ function DomainCredentialsPage() {
         <Card className="py-12">
           <EmptyState
             title="No DNS credentials yet"
-            description="Connect Cloudflare to start discovering domains, or bulk-import a list."
+            description="Connect Cloudflare to start discovering domains, or bulk-import a list"
             action={
               <button
                 onClick={() => setOpen(true)}
@@ -277,7 +277,7 @@ function EditCredentialDialog({
       className="w-full max-w-md bg-surface rounded-lg ring-1 ring-border shadow-2xl flex flex-col max-h-[90vh]"
     >
       <div className="p-4 border-b border-border shrink-0">
-        <h3 className="text-sm font-semibold">
+        <h3 className="text-sm font-medium">
           Edit credential — {cred.provider}
         </h3>
       </div>
@@ -291,7 +291,7 @@ function EditCredentialDialog({
         <div>
           <label
             htmlFor="edit-cred-name"
-            className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest"
+            className="text-[11px] font-medium text-muted-foreground "
           >
             Name
           </label>
@@ -307,7 +307,7 @@ function EditCredentialDialog({
           <div key={f}>
             <label
               htmlFor={`edit-cred-field-${f}`}
-              className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest"
+              className="text-[11px] font-medium text-muted-foreground "
             >
               {f.replaceAll("_", " ")}
             </label>
@@ -371,7 +371,7 @@ function NewCredentialDialog({ onClose }: Readonly<{ onClose: () => void }>) {
       className="w-full max-w-md bg-surface rounded-lg ring-1 ring-border shadow-2xl"
     >
       <div className="p-4 border-b border-border">
-        <h3 className="text-sm font-semibold">Add DNS credential</h3>
+        <h3 className="text-sm font-medium">Add DNS credential</h3>
       </div>
       <form
         className="p-4 space-y-3"
@@ -381,7 +381,7 @@ function NewCredentialDialog({ onClose }: Readonly<{ onClose: () => void }>) {
         }}
       >
         <fieldset>
-          <legend className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">
+          <legend className="text-[11px] font-medium text-muted-foreground ">
             Provider
           </legend>
           <div className="mt-1 grid grid-cols-4 gap-2">
@@ -393,7 +393,7 @@ function NewCredentialDialog({ onClose }: Readonly<{ onClose: () => void }>) {
                   setProvider(p.id);
                   setValues({});
                 }}
-                className={`flex flex-col items-center gap-1 p-2 rounded-md border text-[10px] transition-colors ${
+                className={`flex flex-col items-center gap-1 p-2 rounded-md border text-[11px] transition-colors ${
                   provider === p.id
                     ? "border-primary bg-primary/5 text-primary"
                     : "border-border hover:border-muted-foreground/40 text-muted-foreground"
@@ -412,7 +412,7 @@ function NewCredentialDialog({ onClose }: Readonly<{ onClose: () => void }>) {
         <div>
           <label
             htmlFor="new-cred-name"
-            className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest"
+            className="text-[11px] font-medium text-muted-foreground "
           >
             Name
           </label>
@@ -429,7 +429,7 @@ function NewCredentialDialog({ onClose }: Readonly<{ onClose: () => void }>) {
           <div key={f}>
             <label
               htmlFor={`new-cred-field-${f}`}
-              className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest"
+              className="text-[11px] font-medium text-muted-foreground "
             >
               {f.replaceAll("_", " ")}
             </label>
@@ -537,7 +537,7 @@ function BulkImportDialog({ onClose }: Readonly<{ onClose: () => void }>) {
       className="w-full max-w-lg bg-surface rounded-lg ring-1 ring-border shadow-2xl flex flex-col max-h-[90vh]"
     >
       <div className="p-4 border-b border-border shrink-0">
-        <h3 className="text-sm font-semibold">Bulk import DNS credentials</h3>
+        <h3 className="text-sm font-medium">Bulk import DNS credentials</h3>
         <p className="text-xs text-muted-foreground mt-1">
           One domain per line. Use{" "}
           <code className="font-mono">domain email api_token</code> (space or

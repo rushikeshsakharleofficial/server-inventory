@@ -88,7 +88,7 @@ function NetworkDialog({ network, sshCreds, onClose }: Readonly<{ network: Disco
   return (
     <Modal onClose={onClose} closeOnOutsideClick={false} className="bg-background border border-border rounded-lg p-6 w-full max-w-md space-y-4 shadow-lg">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold text-sm">{network ? "Edit discovery network" : "Add discovery network"}</h2>
+          <h2 className="font-medium text-sm">{network ? "Edit discovery network" : "Add discovery network"}</h2>
           <button onClick={onClose} className="p-1 hover:bg-muted rounded"><X className="size-4" /></button>
         </div>
         <div className="space-y-3">
@@ -271,7 +271,7 @@ function DiscoveryPage() {
           <button onClick={() => setEditing(n)} className="icon-btn" title="Edit"><Pencil className="size-3.5" /></button>
           <button
             onClick={async () => { if (await confirmAsync(`Delete network ${n.name}?`)) deleteNetwork.mutate(n.id); }}
-            className="icon-btn hover:text-red-600 hover:bg-red-50" title="Delete"
+            className="icon-btn hover:text-destructive hover:bg-destructive/10" title="Delete"
           ><Trash2 className="size-3.5" /></button>
         </div>
       ),
@@ -316,7 +316,7 @@ function DiscoveryPage() {
             <button
               onClick={() => stopJob.mutate(j.id)}
               disabled={stopJob.isPending}
-              className="icon-btn disabled:opacity-40 hover:text-red-600 hover:bg-red-50" title="Stop"
+              className="icon-btn disabled:opacity-40 hover:text-destructive hover:bg-destructive/10" title="Stop"
             ><Square className="size-3.5" /></button>
           )}
         </div>
@@ -378,7 +378,7 @@ function DiscoveryPage() {
       key: "error",
       header: "Error",
       className: "text-xs max-w-xs truncate",
-      render: (r) => (r.error_message ? <span className="text-red-600">{r.error_message}</span> : "—"),
+      render: (r) => (r.error_message ? <span className="text-destructive">{r.error_message}</span> : "—"),
     },
   ];
 
@@ -389,8 +389,8 @@ function DiscoveryPage() {
 
       <div className="flex items-center justify-between">
         <PageHeader
-          title="On-Prem Discovery"
-          description="Scan internal CIDR ranges over SSH and merge live hosts into inventory."
+          title="On-prem discovery"
+          description="Scan internal CIDR ranges over SSH and merge live hosts into inventory"
         />
         <button onClick={() => setShowAdd(true)}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm bg-primary text-primary-foreground rounded-md hover:opacity-90">
@@ -400,7 +400,7 @@ function DiscoveryPage() {
 
       {/* 1. Saved discovery networks */}
       <Card className="p-3">
-        <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">Saved Networks</h3>
+        <h3 className="text-xs font-medium text-muted-foreground mb-2">Saved networks</h3>
       </Card>
       <SmartTable
         columns={networkColumns}
@@ -411,12 +411,12 @@ function DiscoveryPage() {
         onPageChange={setNetworksPage}
         totalItems={networks.length}
         isLoading={networksLoading}
-        empty={<EmptyState title="No discovery networks" description="Add a CIDR range to enable repeat scans." />}
+        empty={<EmptyState title="No discovery networks" description="Add a CIDR range to enable repeat scans" />}
       />
 
       {/* 2. Run one-time CIDR scan */}
       <Card className="p-4 space-y-3">
-        <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Run One-Time CIDR Scan</h3>
+        <h3 className="text-xs font-medium text-muted-foreground">Run one-time CIDR scan</h3>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 items-end">
           <div className="col-span-2 sm:col-span-1">
             <label htmlFor="run-cidr" className="text-xs text-muted-foreground font-medium block mb-1">CIDR *</label>
@@ -471,7 +471,7 @@ function DiscoveryPage() {
 
       {/* 3. Job history */}
       <Card className="p-3">
-        <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-2">Job History</h3>
+        <h3 className="text-xs font-medium text-muted-foreground mb-2">Job history</h3>
       </Card>
       <SmartTable
         columns={jobColumns}
@@ -483,14 +483,14 @@ function DiscoveryPage() {
         totalItems={jobs.length}
         isLoading={jobsLoading}
         onRowClick={(j) => { setSelectedJobId(j.id); setResultsPage(1); }}
-        empty={<EmptyState title="No discovery jobs" description="Run a network or a one-time scan to see history here." />}
+        empty={<EmptyState title="No discovery jobs" description="Run a network or a one-time scan to see history here" />}
       />
 
       {/* 4. Live progress */}
       {liveJob && (
         <Card className="p-4">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            <h3 className="text-xs font-medium text-muted-foreground">
               Live Progress — {liveJob.cidr}
             </h3>
             <StatusPill status={liveJob.status} />
@@ -507,7 +507,7 @@ function DiscoveryPage() {
               ["Failed", liveJob.failed],
             ].map(([label, value]) => (
               <div key={label as string} className="bg-surface p-3">
-                <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide mb-0.5">{label}</div>
+                <div className="text-[11px] text-muted-foreground font-medium mb-0.5">{label}</div>
                 <div className="text-sm font-mono">{value}</div>
               </div>
             ))}
@@ -519,7 +519,7 @@ function DiscoveryPage() {
       {selectedJobId && (
         <>
           <Card className="p-3 flex items-center justify-between">
-            <h3 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            <h3 className="text-xs font-medium text-muted-foreground">
               Results — Job #{selectedJobId}
             </h3>
             <button onClick={() => setSelectedJobId(null)} className="text-xs text-muted-foreground hover:text-foreground">Close</button>
@@ -534,7 +534,7 @@ function DiscoveryPage() {
             totalItems={resultsPageData?.total ?? 0}
             onPageSizeChange={setResultsPageSize}
             isLoading={resultsLoading}
-            empty={<EmptyState title="No results yet" description="This job hasn't recorded any scan results." />}
+            empty={<EmptyState title="No results yet" description="This job hasn't recorded any scan results" />}
           />
         </>
       )}

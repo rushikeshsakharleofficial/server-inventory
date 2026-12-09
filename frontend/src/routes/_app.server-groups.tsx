@@ -13,7 +13,7 @@ export const Route = createFileRoute("/_app/server-groups")({
 });
 
 function Label({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <label className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">{children}</label>;
+  return <label className="text-[11px] font-medium text-muted-foreground ">{children}</label>;
 }
 function Input({ label, value, onChange, required }: Readonly<{ label: string; value: string; onChange: (v: string) => void; required?: boolean }>) {
   return (
@@ -50,9 +50,9 @@ function GroupDialog({ group, onClose }: Readonly<{ group?: ServerGroup; onClose
   });
 
   return (
-    <Modal onClose={onClose} className="w-full max-w-md bg-surface rounded-lg ring-1 ring-border shadow-2xl">
+    <Modal onClose={onClose} className="w-full max-w-md bg-surface rounded-lg ring-1 ring-border shadow-lg">
       <div className="p-4 border-b border-border">
-        <h3 className="text-sm font-semibold">{group ? `Edit group — ${group.name}` : "New server group"}</h3>
+        <h3 className="text-sm font-medium">{group ? `Edit group — ${group.name}` : "New server group"}</h3>
       </div>
       <form className="p-4 space-y-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
         <Input label="Name" value={name} onChange={setName} required />
@@ -101,9 +101,9 @@ function MembersDialog({ group, onClose }: Readonly<{ group: ServerGroup; onClos
   });
 
   return (
-    <Modal onClose={onClose} className="w-full max-w-lg bg-surface rounded-lg ring-1 ring-border shadow-2xl flex flex-col max-h-[85vh]">
+    <Modal onClose={onClose} className="w-full max-w-lg bg-surface rounded-lg ring-1 ring-border shadow-lg flex flex-col max-h-[85vh]">
       <div className="p-4 border-b border-border shrink-0">
-        <h3 className="text-sm font-semibold">Members — {group.name}</h3>
+        <h3 className="text-sm font-medium">Members — {group.name}</h3>
         <p className="text-xs text-muted-foreground mt-0.5">Select every server that belongs to this group. Saving replaces the full membership list.</p>
       </div>
       <div className="p-3 border-b border-border shrink-0">
@@ -239,7 +239,7 @@ function ServerGroupsPage() {
               </button>
               <button
                 onClick={async () => (await confirmAsync(`Delete group "${g.name}"?`)) && delGroup.mutate(g.id)}
-                className="icon-btn hover:text-red-600 hover:bg-red-50" title="Delete"
+                className="icon-btn hover:text-destructive hover:bg-destructive/10" title="Delete"
               >
                 <Trash2 className="size-3.5" />
               </button>
@@ -257,13 +257,12 @@ function ServerGroupsPage() {
       {membersGroup && <MembersDialog group={membersGroup} onClose={() => setMembersGroup(null)} />}
 
       <div className="flex items-center justify-between">
-        <PageHeader title="Server Groups" description="Organize servers into named groups for bulk operations like SSH key assignment." />
+        <PageHeader title="Server groups" description="Organize servers into named groups for bulk operations like SSH key assignment" />
         <button
           onClick={() => setShowAdd(true)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-md text-white btn-press"
-          style={{ background: "#18181b" }}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-md bg-primary text-primary-foreground hover:bg-primary/90 btn-press"
         >
-          <Plus className="size-3.5" /> New Group
+          <Plus className="size-3.5" /> New group
         </button>
       </div>
 
@@ -275,7 +274,7 @@ function ServerGroupsPage() {
         page={page}
         onPageChange={setPage}
         totalItems={groups.length}
-        empty={<EmptyState title="No server groups" description='Click "New Group" to create the first one.' />}
+        empty={<EmptyState title="No server groups" description='Click "New group" to create the first one.' />}
       />
     </div>
   );

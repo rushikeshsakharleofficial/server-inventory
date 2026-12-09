@@ -1,6 +1,5 @@
-import { useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { tokenStore, userStore, type StoredUser } from "./api";
+import { api, tokenStore, userStore, type StoredUser } from "./api";
 
 export function useCurrentUser(): StoredUser | null {
   // Starts null on both server and client render so hydration text matches;
@@ -15,16 +14,12 @@ export function useCurrentUser(): StoredUser | null {
   return user;
 }
 
-export function useRequireAuth() {
-  const router = useRouter();
-  useEffect(() => {
-    if (globalThis.window !== undefined && !tokenStore.get()) {
-      router.navigate({ to: "/login" });
-    }
-  }, [router]);
-}
-
 export function logout() {
-  tokenStore.clear();
-  globalThis.location.assign("/login");
+  // Cookie is HttpOnly, so only the server can clear it.
+  api("/api/auth/logout", { method: "POST" })
+    .catch(() => undefined)
+    .finally(() => {
+      tokenStore.clear();
+      globalThis.location.assign("/login");
+    });
 }

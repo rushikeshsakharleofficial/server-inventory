@@ -1,9 +1,10 @@
 import os
 import secrets
 from datetime import datetime, timedelta, timezone
-from jose import JWTError, jwt
+import jwt
+from jwt import PyJWTError as JWTError
 from passlib.context import CryptContext
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, Response, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 from . import models
@@ -73,10 +74,28 @@ def validate_password(password: str, *, min_length: int = _MIN_PASSWORD_LEN) -> 
             detail="Password is too common — choose a unique password",
         )
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 8          # 8 hours (default)
-ACCESS_TOKEN_EXPIRE_REMEMBER = 60 * 24 * 14  # 14 days (remember me)
+# Remember me = ~forever. Browsers cap cookie lifetime at 400 days, so that is the real ceiling.
+ACCESS_TOKEN_EXPIRE_REMEMBER = 60 * 24 * 400
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/login", auto_error=False)
+
+SESSION_COOKIE = "sic_session"
+CSRF_HEADER = "x-requested-with"
+_SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
+
+
+def set_session_cookie(request: Request, response: Response, token: str, remember: bool = False) -> None:
+    """Browser session: HttpOnly so XSS cannot read the JWT; Strict so other sites cannot send it."""
+    minutes = ACCESS_TOKEN_EXPIRE_REMEMBER if remember else ACCESS_TOKEN_EXPIRE_MINUTES
+    response.set_cookie(
+        SESSION_COOKIE, token, max_age=minutes * 60, httponly=True, samesite="strict",
+        secure=request.url.scheme == "https", path="/",
+    )
+
+
+def clear_session_cookie(response: Response) -> None:
+    response.delete_cookie(SESSION_COOKIE, path="/")
 
 
 def verify_password(plain: str, hashed: str) -> bool:
@@ -104,16 +123,17 @@ def create_access_token(
 MFA_CHALLENGE_EXPIRE_MINUTES = 5
 
 
-def create_mfa_challenge_token(username: str) -> str:
+def create_mfa_challenge_token(username: str, remember: bool = False) -> str:
     payload = {
         "sub": username,
+        "remember": remember,
         "type": "mfa_challenge",
         "exp": datetime.now(timezone.utc) + timedelta(minutes=MFA_CHALLENGE_EXPIRE_MINUTES),
     }
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 
 
-def verify_mfa_challenge_token(token: str) -> str:
+def verify_mfa_challenge_token(token: str) -> tuple[str, bool]:
     exc = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Invalid or expired MFA session",
@@ -125,13 +145,14 @@ def verify_mfa_challenge_token(token: str) -> str:
         username: str = payload.get("sub", "")
         if not username:
             raise exc
-        return username
+        return username, bool(payload.get("remember"))
     except JWTError:
         raise exc
 
 
 def get_current_user(
-    token: str = Depends(oauth2_scheme),
+    request: Request,
+    bearer: str | None = Depends(oauth2_scheme),
     db: Session = Depends(get_db),
 ) -> models.User:
     exc = HTTPException(
@@ -139,6 +160,14 @@ def get_current_user(
         detail="Not authenticated",
         headers={"WWW-Authenticate": "Bearer"},
     )
+    token = bearer
+    if not token:
+        token = request.cookies.get(SESSION_COOKIE)
+        # Cookie auth is ambient, so state-changing calls need a header a cross-site form cannot send.
+        if token and request.method not in _SAFE_METHODS and not request.headers.get(CSRF_HEADER):
+            raise HTTPException(status_code=403, detail="Missing CSRF header")
+    if not token:
+        raise exc
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         if payload.get("type") == "mfa_challenge":

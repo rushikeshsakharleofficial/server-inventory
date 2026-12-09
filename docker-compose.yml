@@ -29,6 +29,9 @@ services:
 
   backend:
     build: ./backend
+    # Container DNS returns the public IP (unreachable); host resolves the private one.
+    extra_hosts:
+      - "dlcloud.webwerksvmx.com:10.20.21.45"
     ports:
       - "8001:8000"
     volumes:

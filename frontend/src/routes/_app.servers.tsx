@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { api, type Page, type Server, type Stats, type SshCredential, type ServerGroup } from "@/lib/api";
 import { Card, PageHeader, ProviderBadge, StatusPill, OsBadge, CustomSelect, confirmAsync, EmptyState, Modal } from "@/components/ui-bits";
 import { useCurrentUser } from "@/lib/auth";
@@ -51,7 +51,7 @@ function SshInfoDialog({ cred, isAdmin, onClose }: Readonly<{ cred: SshCredentia
   return (
     <Modal onClose={onClose} className="bg-background border border-border rounded-lg p-5 w-full max-w-sm shadow-lg space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold text-sm">{cred.name}</h2>
+        <h2 className="font-medium text-sm">{cred.name}</h2>
         <button onClick={onClose} className="icon-btn"><X className="size-4" /></button>
       </div>
       <div className="space-y-2 text-sm">
@@ -87,6 +87,8 @@ function SshInfoDialog({ cred, isAdmin, onClose }: Readonly<{ cred: SshCredentia
 
 export const Route = createFileRoute("/_app/servers")({
   head: () => ({ meta: [{ title: "Servers — System Control" }] }),
+  validateSearch: (s: Record<string, unknown>): { q?: string } =>
+    typeof s.q === "string" || typeof s.q === "number" ? { q: String(s.q) } : {},
   component: ServersPage,
 });
 
@@ -106,7 +108,7 @@ function AddServerDialog({ onClose }: Readonly<{ onClose: () => void }>) {
   return (
     <Modal onClose={onClose} closeOnOutsideClick={false} className="bg-background border border-border rounded-lg p-6 w-full max-w-md space-y-4 shadow-lg">
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold text-sm">Add custom server</h2>
+        <h2 className="font-medium text-sm">Add custom server</h2>
         <button onClick={onClose} className="p-1 hover:bg-muted rounded"><X className="size-4" /></button>
       </div>
       <div className="space-y-3">
@@ -172,7 +174,7 @@ function EditServerDialog({ server, onClose }: Readonly<{ server: Server; onClos
   return (
     <Modal onClose={onClose} closeOnOutsideClick={false} className="bg-background border border-border rounded-lg p-6 w-full max-w-md space-y-4 shadow-lg">
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold text-sm">Edit server</h2>
+        <h2 className="font-medium text-sm">Edit server</h2>
         <button onClick={onClose} className="p-1 hover:bg-muted rounded"><X className="size-4" /></button>
       </div>
       <div className="space-y-3">
@@ -232,6 +234,12 @@ function ServersPage() {
   const currentUser = useCurrentUser();
   const [fs, setFs] = useState<FilterState>(emptyFilterState);
   const [page, setPage] = useState(1);
+  // header search lands here as ?q=
+  const { q: urlQ } = Route.useSearch();
+  useEffect(() => {
+    setFs((s) => ({ ...s, q: urlQ ?? "" }));
+    setPage(1);
+  }, [urlQ]);
   const [pageSize, setPageSize] = useState(25);
   const [showAdd, setShowAdd] = useState(false);
   const [editing, setEditing] = useState<Server | null>(null);
@@ -381,15 +389,15 @@ function ServersPage() {
       header: "Instance",
       render: (s) => (
         <div className="flex flex-col">
-          <span className="text-sm font-medium">{s.name}</span>
+          <span className="whitespace-nowrap text-sm font-medium">{s.name}</span>
           {s.cloud_id && (
-            <span className="text-[10px] text-muted-foreground font-mono">{s.cloud_id}</span>
+            <span className="text-[11px] text-muted-foreground font-mono">{s.cloud_id}</span>
           )}
         </div>
       ),
     },
     { key: "provider", header: "Provider", render: (s) => <ProviderBadge provider={s.provider} /> },
-    { key: "region", header: "Region / Cluster", className: "text-xs text-muted-foreground font-mono", render: (s) => s.region ?? "—" },
+    { key: "region", header: "Region / Cluster", className: "text-xs text-muted-foreground font-mono whitespace-nowrap", render: (s) => s.region ?? "—" },
     { key: "public_ip", header: "Public IP", className: "font-mono text-xs text-muted-foreground", render: (s) => s.public_ip ?? "—" },
     { key: "private_ip", header: "Private IP", className: "font-mono text-xs text-muted-foreground", render: (s) => s.private_ip ?? "—" },
     {
@@ -443,7 +451,7 @@ function ServersPage() {
           ><RefreshCw className={`size-3.5 ${sshSync.isPending ? "animate-spin" : ""}`} /></button>
           <button
             onClick={async e => { e.stopPropagation(); if (await confirmAsync(`Delete ${s.name}?`)) del.mutate(s.id); }}
-            className="icon-btn hover:text-red-600 hover:bg-red-50" title="Delete"
+            className="icon-btn hover:text-destructive hover:bg-destructive/10" title="Delete"
           ><Trash2 className="size-3.5" /></button>
         </div>
       ),
@@ -541,7 +549,7 @@ function ServersPage() {
         empty={
           <EmptyState
             title="No servers match"
-            description="Add cloud credentials and run a sync to discover instances."
+            description="Add cloud credentials and run a sync to discover instances"
           />
         }
       />

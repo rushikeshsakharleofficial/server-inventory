@@ -11,6 +11,19 @@ router = APIRouter(prefix="/api/branding", tags=["branding"])
 # ponytail: raster + gif only — inline SVG is a stored-XSS vector (same origin script exec)
 ALLOWED_TYPES = {"image/png", "image/jpeg", "image/webp", "image/gif", "image/x-icon"}
 MAX_BYTES = 2 * 1024 * 1024
+_MAGIC = {
+    "image/png": (b"\x89PNG\r\n\x1a\n",),
+    "image/jpeg": (b"\xff\xd8\xff",),
+    "image/gif": (b"GIF87a", b"GIF89a"),
+    "image/webp": (b"RIFF",),
+    "image/x-icon": (b"\x00\x00\x01\x00", b"\x00\x00\x02\x00"),
+}
+
+
+def _magic_matches(body: bytes, content_type: str) -> bool:
+    if not body.startswith(_MAGIC[content_type]):
+        return False
+    return content_type != "image/webp" or body[8:12] == b"WEBP"
 
 SLOTS = {"logo", "favicon"}
 
@@ -54,6 +67,8 @@ async def upload_branding_asset(
     body = await file.read()
     if len(body) > MAX_BYTES:
         raise HTTPException(400, "Image too large (max 2MB)")
+    if not _magic_matches(body, file.content_type):
+        raise HTTPException(400, "File content does not match its image type")
 
     data_key, type_key = _keys(slot)
     for key, value in [(data_key, base64.b64encode(body).decode()), (type_key, file.content_type)]:

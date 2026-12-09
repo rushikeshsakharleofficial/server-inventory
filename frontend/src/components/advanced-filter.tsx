@@ -142,7 +142,7 @@ function MultiSelectDropdown({
       >
         {label}
         {active && (
-          <span className="bg-primary text-primary-foreground rounded-full px-1.5 py-0 text-[10px] font-bold leading-4">
+          <span className="bg-primary text-primary-foreground rounded-full px-1.5 py-0 text-[11px] font-medium leading-4">
             {value.length}
           </span>
         )}
@@ -262,7 +262,7 @@ function SingleSelectDropdown({
               e.stopPropagation();
               onChange("");
             }}
-            className="ml-0.5 hover:text-red-500"
+            className="ml-0.5 hover:text-destructive"
           >
             <X className="size-3" />
           </button>
@@ -365,7 +365,7 @@ function FilterChips({
           <button
             type="button"
             onClick={() => remove(key, value)}
-            className="ml-0.5 hover:text-red-500 transition-colors"
+            className="ml-0.5 hover:text-destructive transition-colors"
           >
             <X className="size-2.5" />
           </button>
@@ -450,7 +450,7 @@ export function AdvancedFilter({
             <button
               type="button"
               onClick={() => setFilter(f.key, "")}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 hover:text-red-500"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 hover:text-destructive"
             >
               <X className="size-3" />
             </button>
@@ -483,7 +483,7 @@ export function AdvancedFilter({
             <button
               type="button"
               onClick={() => setQ("")}
-              className="absolute right-2 top-1/2 -translate-y-1/2 hover:text-red-500"
+              className="absolute right-2 top-1/2 -translate-y-1/2 hover:text-destructive"
             >
               <X className="size-3.5" />
             </button>
@@ -519,8 +519,8 @@ export function AdvancedFilter({
           <SlidersHorizontal className="size-3.5" />
           Filters
           {active && (
-            <span className="bg-primary text-primary-foreground rounded-full px-1.5 text-[10px] font-bold leading-4">
-              !
+            <span aria-label="Filters active" className="bg-primary text-primary-foreground rounded-full px-1.5 text-[11px] font-medium leading-4">
+              on
             </span>
           )}
         </button>
@@ -547,7 +547,7 @@ export function AdvancedFilter({
           className="absolute bottom-0 left-0 right-0 bg-background border-t border-border rounded-t-xl p-4 space-y-3 max-h-[70vh] overflow-y-auto"
         >
           <div className="flex items-center justify-between mb-1">
-            <span className="text-sm font-semibold flex items-center gap-1.5">
+            <span className="text-sm font-medium flex items-center gap-1.5">
               <Filter className="size-4" />
               Filters
             </span>
@@ -558,7 +558,7 @@ export function AdvancedFilter({
           <div className="grid grid-cols-2 gap-2">
             {fields.map((f) => (
               <div key={f.key} className="flex flex-col gap-1">
-                <label className="text-[10px] text-muted-foreground font-medium uppercase tracking-wide">
+                <label className="text-[11px] text-muted-foreground font-medium ">
                   {f.label}
                 </label>
                 {renderField(f)}

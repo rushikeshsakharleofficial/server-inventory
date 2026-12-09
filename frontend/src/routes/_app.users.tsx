@@ -36,7 +36,7 @@ function UsersPage() {
       key: "role",
       header: "Role",
       render: (u) => (
-        <span className="text-xs bg-muted px-1.5 py-0.5 rounded border border-border uppercase">{u.role}</span>
+        <span className="text-xs bg-muted px-1.5 py-0.5 rounded border border-border capitalize">{u.role}</span>
       ),
     },
     {
@@ -65,7 +65,7 @@ function UsersPage() {
           </button>
           <button
             onClick={async () => (await confirmAsync(`Delete ${u.username}?`)) && del.mutate(u.id)}
-            className="p-1.5 hover:bg-muted rounded-md text-red-600"
+            className="p-1.5 hover:bg-muted rounded-md text-destructive"
           >
             <Trash2 className="size-3.5" />
           </button>
@@ -78,7 +78,7 @@ function UsersPage() {
     <div className="p-6 space-y-4">
       <PageHeader
         title="Users"
-        description="Operators with access to this console."
+        description="Operators with access to this console"
         actions={
           <button onClick={() => setOpen(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium bg-primary text-primary-foreground rounded-md">
             <Plus className="size-3.5" /> Add user
@@ -123,19 +123,19 @@ function NewUserDialog({ onClose }: Readonly<{ onClose: () => void }>) {
       className="w-full max-w-md bg-surface rounded-lg ring-1 ring-border shadow-2xl"
     >
       <div className="p-4 border-b border-border">
-        <h3 className="text-sm font-semibold">New user</h3>
+        <h3 className="text-sm font-medium">New user</h3>
       </div>
       <form className="p-4 space-y-3" onSubmit={(e) => { e.preventDefault(); create.mutate(); }}>
         <div>
-          <label htmlFor="new-user-username" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">Username</label>
+          <label htmlFor="new-user-username" className="text-[11px] font-medium text-muted-foreground ">Username</label>
           <input id="new-user-username" required value={username} onChange={(e) => setUsername(e.target.value)} className="mt-1 w-full px-3 py-2 text-sm bg-background border border-border rounded-md" />
         </div>
         <div>
-          <label htmlFor="new-user-password" className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">Password (10+ chars)</label>
+          <label htmlFor="new-user-password" className="text-[11px] font-medium text-muted-foreground ">Password (10+ chars)</label>
           <input id="new-user-password" required minLength={10} type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 w-full px-3 py-2 text-sm bg-background border border-border rounded-md" />
         </div>
         <div>
-          <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">Role</span>
+          <span className="text-[11px] font-medium text-muted-foreground ">Role</span>
           <CustomSelect
             value={role}
             onChange={(v) => setRole(v as "read" | "write")}

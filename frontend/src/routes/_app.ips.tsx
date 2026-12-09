@@ -31,8 +31,18 @@ const TYPE_STYLES: Record<string, string> = {
   ipv4: "bg-emerald-50 text-emerald-700 border-emerald-200",
   ipv6: "bg-blue-50 text-blue-700 border-blue-200",
   "link-local": "bg-yellow-50 text-yellow-700 border-yellow-200",
-  loopback: "bg-zinc-100 text-zinc-500 border-zinc-200",
+  loopback: "bg-zinc-100 text-zinc-600 border-zinc-200",
 };
+
+// Private = RFC1918, CGNAT (100.64/10), IPv6 ULA (fc00::/7); loopback/link-local are neither.
+function ipScope(row: IpRow): "private" | "public" | "other" {
+  if (row.type === "loopback" || row.type === "link-local") return "other";
+  const a = row.address.toLowerCase();
+  if (row.type === "ipv6") return /^f[cd]/.test(a) ? "private" : "public";
+  const [o1, o2] = a.split(".").map(Number);
+  const priv = o1 === 10 || (o1 === 172 && o2 >= 16 && o2 <= 31) || (o1 === 192 && o2 === 168) || (o1 === 100 && o2 >= 64 && o2 <= 127);
+  return priv ? "private" : "public";
+}
 
 const FIELDS = [
   {
@@ -42,6 +52,12 @@ const FIELDS = [
     options: ["ipv4", "ipv6", "link-local", "loopback"].map((v) => ({
       value: v,
     })),
+  },
+  {
+    key: "scope",
+    label: "Scope",
+    type: "multiselect" as const,
+    options: [{ value: "private" }, { value: "public" }],
   },
   { key: "provider", label: "Provider", type: "text" as const },
 ];
@@ -63,7 +79,7 @@ const COLUMNS: SmartTableColumn<IpRow>[] = [
     header: "Type",
     render: (row) => (
       <span
-        className={`text-[10px] px-1.5 py-0.5 rounded-full border font-medium ${TYPE_STYLES[row.type] ?? "bg-muted text-muted-foreground border-border"}`}
+        className={`text-[11px] px-1.5 py-0.5 rounded-full border font-medium ${TYPE_STYLES[row.type] ?? "bg-muted text-muted-foreground border-border"}`}
       >
         {row.type}
       </span>
@@ -97,6 +113,7 @@ function IpsPage() {
 
   const types = (fs.filters.type as string[] | undefined) ?? [];
   const prov = (fs.filters.provider as string) ?? "";
+  const scopes = (fs.filters.scope as string[] | undefined) ?? [];
 
   // Backend supports q and type (single). For multi-type: fetch all, client-filter.
   const apiType = types.length === 1 ? types[0] : "";
@@ -136,6 +153,7 @@ function IpsPage() {
 
   const items = (data?.items ?? []).filter((row) => {
     if (types.length > 1 && !types.includes(row.type)) return false;
+    if (scopes.length && !scopes.includes(ipScope(row))) return false;
     if (prov && !row.provider.toLowerCase().includes(prov.toLowerCase()))
       return false;
     return true;
@@ -151,8 +169,8 @@ function IpsPage() {
   return (
     <div className="p-6 space-y-4">
       <PageHeader
-        title="IP Inventory"
-        description={`All IPs discovered via SSH across your fleet${countSuffix}.`}
+        title="IP inventory"
+        description={`All IPs discovered via SSH across your fleet${countSuffix}`}
       />
 
       <Card className="p-3">
@@ -194,7 +212,7 @@ function IpsPage() {
         empty={
           <EmptyState
             title="No IPs found"
-            description="Run SSH Sync on servers to populate IP inventory."
+            description="Run SSH Sync on servers to populate IP inventory"
           />
         }
       />

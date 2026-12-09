@@ -5,7 +5,8 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from jose import jwt, JWTError
+import jwt
+from jwt import PyJWTError as JWTError
 from sqlalchemy import text
 from .database import engine, Base, SessionLocal
 from .routers import servers, credentials, sync
@@ -28,9 +29,10 @@ from .routers.discovery import router as discovery_router
 from .routers.branding import router as branding_router
 from .routers.api_keys import router as api_keys_router
 from .routers.public_api import router as public_api_router
+from .routers.ldap import router as ldap_router
 from .ws_manager import manager
 from . import models, scheduler as sched_module
-from .auth import SECRET_KEY
+from .auth import SECRET_KEY, SESSION_COOKIE
 from .config import _is_production
 from .database import DATABASE_URL
 
@@ -41,8 +43,10 @@ def _migrate_mfa_columns() -> None:
     """Add totp_secret and totp_enabled to users if they don't exist yet."""
     with engine.connect() as conn:
         conn.execute(text(
-            "ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_secret VARCHAR(64)"
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_secret VARCHAR(255)"
         ))
+        # Fernet-encrypted secrets are ~120 chars; older installs created the column as VARCHAR(64).
+        conn.execute(text("ALTER TABLE users ALTER COLUMN totp_secret TYPE VARCHAR(255)"))
         conn.execute(text(
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS totp_enabled BOOLEAN NOT NULL DEFAULT FALSE"
         ))
@@ -80,6 +84,12 @@ def _migrate_event_logs() -> None:
         conn.execute(text("CREATE INDEX IF NOT EXISTS ix_evlog_status    ON event_logs (status)"))
         conn.execute(text("CREATE INDEX IF NOT EXISTS ix_evlog_source    ON event_logs (source)"))
         conn.execute(text("CREATE INDEX IF NOT EXISTS ix_evlog_resource  ON event_logs (resource)"))
+        conn.commit()
+
+
+def _migrate_sync_log_credential() -> None:
+    with engine.connect() as conn:
+        conn.execute(text("ALTER TABLE sync_logs ADD COLUMN IF NOT EXISTS credential_name VARCHAR(255)"))
         conn.commit()
 
 
@@ -188,12 +198,27 @@ def _migrate_server_cloud_id_length() -> None:
         conn.commit()
 
 
+def _migrate_ldap() -> None:
+    with engine.connect() as conn:
+        for table, col, definition in [
+            ("users",       "auth_source",    "VARCHAR(8) NOT NULL DEFAULT 'local'"),
+            ("users",       "ldap_dn",        "VARCHAR(512)"),
+            ("users",       "ldap_cached_at", "TIMESTAMPTZ"),
+            ("user_groups", "source",         "VARCHAR(8) NOT NULL DEFAULT 'manual'"),
+        ]:
+            conn.execute(text(
+                f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {col} {definition}"
+            ))
+        conn.commit()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     _migrate_mfa_columns()
     _migrate_ssh_proxy_columns()
     _migrate_user_permissions()
     _migrate_user_full_name()
+    _migrate_sync_log_credential()
     _migrate_event_logs()
     _migrate_credential_type()
     _migrate_server_ssh_assignment()
@@ -201,6 +226,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     _migrate_discovery_server_columns()
     _migrate_api_key_audit_response_time()
     _migrate_server_cloud_id_length()
+    _migrate_ldap()
     manager.set_loop(asyncio.get_running_loop())
     _apply_db_optimizations()
     _seed_admin()
@@ -232,6 +258,10 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        # API serves JSON/images only; lock down anything that renders by accident.
+        response.headers["Content-Security-Policy"] = "default-src 'none'; frame-ancestors 'none'"
+        if request.url.scheme == "https" or request.headers.get("x-forwarded-proto") == "https":
+            response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
         return response
 
 app.add_middleware(SecurityHeadersMiddleware)
@@ -271,6 +301,7 @@ app.include_router(discovery_router)
 app.include_router(branding_router)
 app.include_router(api_keys_router)
 app.include_router(public_api_router)
+app.include_router(ldap_router)
 
 
 def _apply_db_optimizations() -> None:
@@ -517,7 +548,8 @@ async def websocket_endpoint(ws: WebSocket) -> None:
         return
     await ws.accept()
 
-    token = await _ws_receive_token_from_first_message(ws)
+    # Browser sessions arrive as the HttpOnly cookie; non-browser clients may still send a first-message token.
+    token = ws.cookies.get(SESSION_COOKIE) or await _ws_receive_token_from_first_message(ws)
     if token is None:
         await ws.close(code=4001)
         return
