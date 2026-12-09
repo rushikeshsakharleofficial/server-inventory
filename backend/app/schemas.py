@@ -116,6 +116,7 @@ class CredentialResponse(BaseModel):
 class SyncLogResponse(BaseModel):
     id: int
     provider: str | None = None
+    credential_name: str | None = None
     status: str
     servers_added: int
     servers_updated: int

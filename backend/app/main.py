@@ -87,6 +87,12 @@ def _migrate_event_logs() -> None:
         conn.commit()
 
 
+def _migrate_sync_log_credential() -> None:
+    with engine.connect() as conn:
+        conn.execute(text("ALTER TABLE sync_logs ADD COLUMN IF NOT EXISTS credential_name VARCHAR(255)"))
+        conn.commit()
+
+
 def _migrate_user_full_name() -> None:
     with engine.connect() as conn:
         conn.execute(text("ALTER TABLE users ADD COLUMN IF NOT EXISTS full_name VARCHAR(256)"))
@@ -212,6 +218,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     _migrate_ssh_proxy_columns()
     _migrate_user_permissions()
     _migrate_user_full_name()
+    _migrate_sync_log_credential()
     _migrate_event_logs()
     _migrate_credential_type()
     _migrate_server_ssh_assignment()

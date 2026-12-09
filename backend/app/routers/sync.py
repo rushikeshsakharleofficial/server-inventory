@@ -181,7 +181,7 @@ def _upsert_servers_in_batches(db, log, cred, srv_list: list, existing_map: dict
 def _sync_one_credential(db, cred) -> None:
     from ..stats_utils import take_snapshot
 
-    log = models.SyncLog(provider=cred.provider, status="running")
+    log = models.SyncLog(provider=cred.provider, credential_name=cred.name, status="running")
     db.add(log)
     db.commit()
     db.refresh(log)

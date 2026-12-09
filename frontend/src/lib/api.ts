@@ -227,6 +227,7 @@ export interface SyncLog {
   servers_added: number;
   servers_updated: number;
   error_message?: string | null;
+  credential_name?: string | null;
   started_at?: string | null;
   completed_at?: string | null;
 }

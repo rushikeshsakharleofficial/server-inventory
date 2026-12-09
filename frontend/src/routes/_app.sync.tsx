@@ -30,7 +30,7 @@ function SyncPage() {
   const provFilter = (fs.filters.provider as string) ?? "";
 
   const items = (data ?? []).filter((l) => {
-    if (fs.q && !(l.provider ?? "all").toLowerCase().includes(fs.q.toLowerCase()) && !(l.error_message ?? "").toLowerCase().includes(fs.q.toLowerCase())) return false;
+    if (fs.q && !((l.provider ?? "all") + " " + (l.credential_name ?? "")).toLowerCase().includes(fs.q.toLowerCase()) && !(l.error_message ?? "").toLowerCase().includes(fs.q.toLowerCase())) return false;
     if (statuses.length && !statuses.includes(l.status)) return false;
     if (provFilter && !(l.provider ?? "all").toLowerCase().includes(provFilter.toLowerCase())) return false;
     return true;
@@ -38,6 +38,7 @@ function SyncPage() {
 
   const columns: SmartTableColumn<SyncLog>[] = [
     { key: "provider", header: "Provider", render: (l) => <ProviderBadge provider={l.provider ?? "all"} /> },
+    { key: "account", header: "Account", render: (l) => l.credential_name ?? "—" },
     { key: "status", header: "Status", render: (l) => <StatusPill status={l.status} /> },
     { key: "added", header: "Added", className: "font-mono text-xs", render: (l) => l.servers_added },
     { key: "updated", header: "Updated", className: "font-mono text-xs", render: (l) => l.servers_updated },

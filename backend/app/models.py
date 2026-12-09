@@ -214,6 +214,7 @@ class SyncLog(Base):
 
     id              = Column(Integer, primary_key=True)
     provider        = Column(String(64), nullable=True)
+    credential_name = Column(String(255), nullable=True)
     status          = Column(String(16), nullable=False)
     servers_added   = Column(Integer,    default=0)
     servers_updated = Column(Integer,    default=0)
