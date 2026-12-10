@@ -1,0 +1,467 @@
+1
+00:00:00,000 --> 00:00:01,750
+Where is that server?
+
+2
+00:00:01,750 --> 00:00:03,110
+Which cloud is it on?
+
+3
+00:00:03,110 --> 00:00:05,460
+Which account owns it?
+
+4
+00:00:05,560 --> 00:00:08,750
+And which IP address does it answer to?
+
+5
+00:00:09,040 --> 00:00:12,010
+Your infrastructure lives in eight different places.
+
+6
+00:00:13,180 --> 00:00:14,920
+Eight consoles, eight logins,
+
+7
+00:00:14,920 --> 00:00:17,370
+eight ways to name the same thing.
+
+8
+00:00:17,680 --> 00:00:20,280
+Spreadsheets drift, wikis go stale,
+
+9
+00:00:20,280 --> 00:00:22,520
+and paid inventory tools ask you to hand over
+
+10
+00:00:22,520 --> 00:00:25,130
+your credentials and your topology.
+
+11
+00:00:25,180 --> 00:00:27,630
+That is the part that should worry you.
+
+12
+00:00:27,980 --> 00:00:31,220
+ServerInventory is a self-hosted, multi-cloud inventory
+
+13
+00:00:31,220 --> 00:00:33,070
+and operations console.
+
+14
+00:00:33,220 --> 00:00:36,170
+Servers, databases, Kubernetes clusters,
+
+15
+00:00:36,200 --> 00:00:37,560
+block and object storage,
+
+16
+00:00:37,560 --> 00:00:41,150
+and DNS records from every provider in one dashboard.
+
+17
+00:00:41,620 --> 00:00:43,800
+Open source, MIT licensed,
+
+18
+00:00:43,800 --> 00:00:46,350
+running on infrastructure you control.
+
+19
+00:00:46,540 --> 00:00:48,260
+Here's how it fits together.
+
+20
+00:00:48,260 --> 00:00:51,120
+A React front end talks to a FastAPI back end over REST
+
+21
+00:00:51,120 --> 00:00:53,630
+with a JWT on every request.
+
+22
+00:00:53,630 --> 00:00:56,650
+A WebSocket carries live sync progress back.
+
+23
+00:00:56,760 --> 00:01:00,050
+The back end stores everything in PostgreSQL 16,
+
+24
+00:01:00,140 --> 00:01:02,990
+and an APScheduler worker runs your cron jobs.
+
+25
+00:01:03,220 --> 00:01:05,260
+Outward, it calls cloud provider APIs
+
+26
+00:01:05,260 --> 00:01:08,130
+and reaches on-prem machines over SSH.
+
+27
+00:01:08,260 --> 00:01:10,290
+No agents installed anywhere.
+
+28
+00:01:10,760 --> 00:01:12,610
+Getting started takes minutes.
+
+29
+00:01:12,620 --> 00:01:15,340
+Clone the repo, copy the example environment file,
+
+30
+00:01:15,340 --> 00:01:17,080
+and set four secrets.
+
+31
+00:01:17,080 --> 00:01:20,700
+The database password, the JWT signing key,
+
+32
+00:01:20,700 --> 00:01:22,140
+the credential encryption key,
+
+33
+00:01:22,140 --> 00:01:24,730
+and the API key pepper.
+
+34
+00:01:24,940 --> 00:01:27,110
+Then run docker compose up.
+
+35
+00:01:27,300 --> 00:01:30,330
+Postgres, the back end and the front end start together.
+
+36
+00:01:30,900 --> 00:01:32,700
+The back end refuses to boot in production
+
+37
+00:01:32,700 --> 00:01:35,470
+with a weak signing key, on purpose.
+
+38
+00:01:36,080 --> 00:01:38,750
+Open the browser and you land on the setup wizard.
+
+39
+00:01:38,840 --> 00:01:40,480
+Choose a username and a password,
+
+40
+00:01:40,480 --> 00:01:42,550
+and the first administrator exists.
+
+41
+00:01:42,660 --> 00:01:44,500
+There are no default credentials.
+
+42
+00:01:44,500 --> 00:01:46,120
+And the moment that account is created,
+
+43
+00:01:46,120 --> 00:01:48,610
+the setup page locks itself permanently.
+
+44
+00:01:48,640 --> 00:01:52,430
+The API even answers with a 409 if anyone tries again.
+
+45
+00:01:53,040 --> 00:01:54,890
+Now connect your clouds.
+
+46
+00:01:54,970 --> 00:01:58,690
+Add a credential for AWS, Google Cloud, Azure,
+
+47
+00:01:58,690 --> 00:02:03,120
+DigitalOcean, Linode, OVH, Contabo, or Nutanix.
+
+48
+00:02:03,130 --> 00:02:06,390
+Each provider asks for exactly the fields it needs.
+
+49
+00:02:06,390 --> 00:02:08,690
+Access keys, a service account file,
+
+50
+00:02:08,690 --> 00:02:11,540
+a subscription ID, or an API token.
+
+51
+00:02:11,770 --> 00:02:14,250
+DNS providers like Cloudflare are kept separate,
+
+52
+00:02:14,250 --> 00:02:17,880
+so a DNS token never sits next to a compute key.
+
+53
+00:02:17,890 --> 00:02:20,270
+Every secret is encrypted at rest with a Fernet key
+
+54
+00:02:20,270 --> 00:02:21,990
+that lives outside the database.
+
+55
+00:02:21,990 --> 00:02:24,540
+A database dump alone reveals nothing.
+
+56
+00:02:24,630 --> 00:02:26,130
+Then press sync.
+
+57
+00:02:26,130 --> 00:02:29,090
+The back end calls each provider and pulls servers,
+
+58
+00:02:29,090 --> 00:02:31,710
+managed databases, Kubernetes clusters,
+
+59
+00:02:31,710 --> 00:02:34,800
+block storage, object stores, and DNS records.
+
+60
+00:02:35,130 --> 00:02:37,050
+Progress streams live over the WebSocket,
+
+61
+00:02:37,050 --> 00:02:38,990
+batch by batch, and every log line
+
+62
+00:02:38,990 --> 00:02:40,880
+names the account it came from.
+
+63
+00:02:41,050 --> 00:02:42,030
+Curious to stop a long run?
+
+64
+00:02:42,030 --> 00:02:44,700
+One call to sync stop.
+
+65
+00:02:45,050 --> 00:02:47,510
+Failures are surfaced, partial results are kept,
+
+66
+00:02:47,510 --> 00:02:50,520
+and a retry handles database deadlocks for you.
+
+67
+00:02:50,930 --> 00:02:53,220
+Inventory is only useful when it is fresh.
+
+68
+00:02:53,310 --> 00:02:55,010
+The built-in scheduler runs sync jobs
+
+69
+00:02:55,010 --> 00:02:56,710
+on a calendar and time picker,
+
+70
+00:02:56,710 --> 00:02:58,700
+or a raw cron expression.
+
+71
+00:02:58,750 --> 00:03:01,640
+Run one now, disable it, or delete it.
+
+72
+00:03:01,650 --> 00:03:04,020
+DNS records refresh on the same schedule.
+
+73
+00:03:04,450 --> 00:03:06,870
+What about machines no cloud knows about?
+
+74
+00:03:06,870 --> 00:03:10,230
+Give it a CIDR range and a saved SSH credential.
+
+75
+00:03:10,230 --> 00:03:13,670
+It scans the range, signs in, collects host facts,
+
+76
+00:03:13,670 --> 00:03:15,880
+and registers every live host.
+
+77
+00:03:15,990 --> 00:03:17,510
+A server with three network cards
+
+78
+00:03:17,510 --> 00:03:19,630
+would normally show up three times.
+
+79
+00:03:19,630 --> 00:03:22,670
+Here it is matched in order by machine ID,
+
+80
+00:03:22,670 --> 00:03:25,770
+hardware UUID, SSH host key fingerprint,
+
+81
+00:03:25,770 --> 00:03:28,090
+and finally host name plus MAC.
+
+82
+00:03:28,090 --> 00:03:30,140
+One server, one record.
+
+83
+00:03:30,330 --> 00:03:33,240
+Host keys are pinned, and a changed key is rejected.
+
+84
+00:03:33,510 --> 00:03:34,990
+Now the payoff.
+
+85
+00:03:34,990 --> 00:03:37,730
+Search and filter every server across every provider.
+
+86
+00:03:37,730 --> 00:03:41,430
+See each interface and IP address, public or private.
+
+87
+00:03:41,430 --> 00:03:44,630
+Open a server, and its resource map shows the VPC,
+
+88
+00:03:44,630 --> 00:03:46,630
+security groups, network interfaces,
+
+89
+00:03:46,630 --> 00:03:49,460
+firewalls, load balancers, and attached disks.
+
+90
+00:03:49,930 --> 00:03:52,430
+Click any node to jump straight to it.
+
+91
+00:03:52,430 --> 00:03:54,410
+Nutanix machines show their NICs
+
+92
+00:03:54,410 --> 00:03:56,540
+with subnet and connection state.
+
+93
+00:03:57,130 --> 00:03:59,070
+Group servers however your team thinks,
+
+94
+00:03:59,070 --> 00:04:02,440
+and watch the dashboard and stats pages roll it all up.
+
+95
+00:04:02,670 --> 00:04:04,900
+Not everyone should see everything.
+
+96
+00:04:05,010 --> 00:04:07,010
+Permissions are set per user and per group
+
+97
+00:04:07,010 --> 00:04:09,210
+across every feature and every action,
+
+98
+00:04:09,210 --> 00:04:11,560
+and a super admin is computed live.
+
+99
+00:04:11,850 --> 00:04:16,640
+Sign in with a JWT, add TOTP two-factor, or connect LDAP.
+
+100
+00:04:16,730 --> 00:04:18,590
+Every change to settings, credentials,
+
+101
+00:04:18,590 --> 00:04:21,280
+syncs, and discovery lands in the event log.
+
+102
+00:04:21,550 --> 00:04:22,790
+Upload your own logo,
+
+103
+00:04:22,790 --> 00:04:25,500
+and even the login page wears your brand.
+
+104
+00:04:25,970 --> 00:04:27,250
+Prefer to automate?
+
+105
+00:04:27,250 --> 00:04:29,470
+Create an API key under access.
+
+106
+00:04:29,470 --> 00:04:31,090
+It carries your permissions at creation,
+
+107
+00:04:31,090 --> 00:04:32,650
+and every request rechecks them,
+
+108
+00:04:32,650 --> 00:04:34,350
+so removing a permission from the owner
+
+109
+00:04:34,350 --> 00:04:36,170
+narrows every key at once.
+
+110
+00:04:36,170 --> 00:04:39,590
+The public API covers servers, IPs, databases,
+
+111
+00:04:39,590 --> 00:04:42,980
+Kubernetes, storage, discovery, sync, and resource maps.
+
+112
+00:04:43,110 --> 00:04:46,700
+And the bundled MCP server lets Claude use it directly,
+
+113
+00:04:47,130 --> 00:04:49,140
+What servers do I have on AWS?
+
+114
+00:04:50,110 --> 00:04:51,960
+And it simply answers.
+
+115
+00:04:52,710 --> 00:04:56,340
+One dashboard, every cloud, every host.
+
+116
+00:04:56,610 --> 00:04:58,750
+Your servers, your data,
+
+117
+00:04:58,750 --> 00:05:01,440
+your server, ServerInventory.
