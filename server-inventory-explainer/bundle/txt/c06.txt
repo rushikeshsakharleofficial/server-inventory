@@ -1,0 +1,1 @@
+Open the browser, and you land on the setup wizard. <short pause> Choose a username and a password, and the first administrator exists. <warmly> There are no default credentials, and the moment that account is created, the setup page locks itself, permanently. The A P I even answers with a four-oh-nine if anyone tries again.

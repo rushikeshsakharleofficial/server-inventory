@@ -1,0 +1,1 @@
+Inventory is only useful when it is fresh. <short pause> The built-in scheduler runs sync jobs on a calendar and time picker, or a raw cron expression. Run one now, disable it, or delete it. <softly> D N S records refresh on the same schedule.

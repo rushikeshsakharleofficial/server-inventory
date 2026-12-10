@@ -1,0 +1,1 @@
+<confidently> ServerInventory is a self-hosted, multi-cloud inventory and operations console. <short pause> Servers, databases, Kubernetes clusters, block and object storage, and D N S records, from every provider, in one dashboard. <warmly> Open source, M I T licensed, running on infrastructure you control.

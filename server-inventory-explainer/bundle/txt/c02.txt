@@ -1,0 +1,1 @@
+Your infrastructure lives in eight different places. <sighs> Eight consoles. Eight logins. Eight ways to name the same thing. <short pause> Spreadsheets drift. Wikis go stale. And paid inventory tools ask you to hand over your credentials and your topology. <serious> That is the part that should worry you.
