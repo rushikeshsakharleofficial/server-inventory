@@ -35,10 +35,10 @@ function KpiCard({
   label, value, hint, hintClass = "text-muted-foreground",
 }: Readonly<{ label: string; value: number; hint?: string; hintClass?: string }>) {
   return (
-    <div className="bg-surface rounded-lg border border-border p-4">
+    <div className="dashboard-panel bg-surface rounded-xl border border-border p-4 sm:p-5 min-w-0">
       <div className="mb-2 text-xs text-muted-foreground">{label}</div>
-      <div className="flex items-baseline gap-2">
-        <span className="text-2xl font-medium text-foreground tabular-nums">{value}</span>
+      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+        <span className="text-3xl font-semibold tracking-tight text-foreground tabular-nums">{value}</span>
         {hint && <span className={`text-xs ${hintClass}`}>{hint}</span>}
       </div>
     </div>
@@ -47,12 +47,12 @@ function KpiCard({
 
 // Card wrapper
 function DCard({ children, className = "" }: Readonly<{ children: React.ReactNode; className?: string }>) {
-  return <div className={`bg-surface rounded-lg border border-border overflow-hidden ${className}`}>{children}</div>;
+  return <div className={`dashboard-panel bg-surface rounded-xl border border-border overflow-hidden min-w-0 ${className}`}>{children}</div>;
 }
 
 function CardHeader({ title, right }: Readonly<{ title: string; right?: React.ReactNode }>) {
   return (
-    <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+    <div className="px-4 sm:px-5 py-3 border-b border-border flex flex-wrap gap-2 items-center justify-between">
       <h3 className="text-sm font-medium text-foreground">{title}</h3>
       {right && <div className="text-xs text-muted-foreground">{right}</div>}
     </div>
@@ -66,7 +66,7 @@ function Dashboard() {
 
   const data = stats.data;
   const providers = data ? Object.entries(data.by_provider) : [];
-  const regions = data ? Object.entries(data.by_region).slice(0, 8) : [];
+  const regions = data ? Object.entries(data.by_region).sort((a, b) => b[1] - a[1]).slice(0, 8) : [];
   const providerChartData = providers.map(([name, count]) => ({ name, count }));
   const total = data?.total ?? 0;
   const running = data?.running ?? 0;
@@ -80,8 +80,9 @@ function Dashboard() {
   const running_ = logs.data?.find(l => l.status === "running");
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="dashboard-motion min-w-0 p-3 sm:p-5 lg:p-6 space-y-4 sm:space-y-6">
       <PageHeader title="Fleet overview" />
+      <p className="text-sm text-muted-foreground">Monitor your infrastructure, provider distribution and recent synchronisation activity.</p>
 
       {/* Sync banner */}
       {running_ && (
@@ -92,7 +93,7 @@ function Dashboard() {
       )}
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 min-[420px]:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
         <KpiCard label="Total instances" value={total} />
         <KpiCard label="Running" value={running} hint={`${runningPct}% of fleet`} hintClass="text-success" />
         <KpiCard label="Stopped" value={stopped} hint={`${stoppedPct}% of fleet`} />
@@ -102,7 +103,7 @@ function Dashboard() {
       {/* Main chart */}
       <DCard>
         <CardHeader title="Servers by provider" />
-        <div className="p-4 h-96">
+        <div className="p-3 sm:p-5 h-64 sm:h-80 lg:h-96 min-w-0">
           {providerChartData.length === 0 ? (
             <p className="text-xs text-muted-foreground">No data yet.</p>
           ) : (
@@ -111,7 +112,7 @@ function Dashboard() {
                 <XAxis dataKey="name" tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }} axisLine={false} tickLine={false} />
                 <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: "var(--color-muted-foreground)" }} axisLine={false} tickLine={false} width={28} />
                 <Tooltip content={<CustomTooltip />} cursor={{ fill: "var(--color-muted)" }} />
-                <Bar dataKey="count" name="Servers" maxBarSize={48} fill="var(--color-muted-foreground)" radius={[2, 2, 0, 0]} isAnimationActive={false}
+                <Bar dataKey="count" name="Servers" maxBarSize={48} fill="var(--color-muted-foreground)" radius={[6, 6, 0, 0]} isAnimationActive={false}
                   label={{ position: "top", fontSize: 11, fill: "var(--color-foreground)", fontWeight: 500 }}>
                   {providerChartData.map(entry => (
                     <Cell key={entry.name} fill={entry.name === largest ? "var(--color-accent)" : "var(--color-muted-foreground)"} />
@@ -131,9 +132,14 @@ function Dashboard() {
           <div className="space-y-3 p-4">
             {regions.length === 0 && <p className="text-xs text-muted-foreground">No data yet.</p>}
             {regions.map(([r, c]) => (
-              <div key={r} className="flex items-center justify-between text-xs">
-                <span className="font-mono text-muted-foreground">{r}</span>
-                <span className="font-mono font-medium text-foreground tabular-nums">{c}</span>
+              <div key={r} className="space-y-2">
+                <div className="flex items-center justify-between gap-3 text-xs">
+                  <span className="font-mono text-muted-foreground break-all">{r}</span>
+                  <span className="font-mono font-medium text-foreground tabular-nums">{c}</span>
+                </div>
+                <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-muted">
+                  <div className="dashboard-meter h-full rounded-full bg-accent" style={{ width: `${regions[0]?.[1] ? (c / regions[0][1]) * 100 : 0}%` }} />
+                </div>
               </div>
             ))}
             <div className="pt-2 border-t border-border">
@@ -155,7 +161,7 @@ function Dashboard() {
               { icon: List, label: "View all servers", to: "/servers" },
             ].map(({ icon: Icon, label, to }) => (
               <Link key={label} to={to}
-                className="group flex h-9 items-center gap-3 rounded-md px-3 transition-colors hover:bg-muted">
+                className="group flex min-h-11 items-center gap-3 rounded-lg px-3 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring">
                 <Icon className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
                 <span className="text-sm text-foreground">{label}</span>
               </Link>
@@ -168,7 +174,7 @@ function Dashboard() {
       <DCard>
         <CardHeader title="Recent sync activity" right={`Last ${logs.data?.length ?? 0} jobs`} />
         <div className="overflow-x-auto">
-          <table className="w-full text-left">
+          <table className="w-full min-w-[640px] text-left">
             <thead className="border-b border-border">
               <tr>
                 {["Provider", "Status", "Added", "Updated", "Started", "Error"].map(h => (
