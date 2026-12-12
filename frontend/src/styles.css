@@ -211,3 +211,34 @@ input:focus-visible, textarea:focus-visible {
 svg.lucide {
   stroke-width: 1.5;
 }
+
+/* Fleet dashboard: restrained, scoped motion without runtime dependencies. */
+@keyframes dashboard-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes dashboard-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.dashboard-motion .dashboard-panel {
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.035);
+  animation: dashboard-enter 240ms var(--ease-standard) both;
+  transition: box-shadow 180ms var(--ease-standard), border-color 180ms var(--ease-standard);
+}
+.dashboard-motion .dashboard-meter {
+  transform-origin: left center;
+  animation: dashboard-fill 420ms var(--ease-standard) both;
+  transition: width 240ms var(--ease-standard);
+}
+@media (hover: hover) and (pointer: fine) {
+  .dashboard-motion .dashboard-panel:hover {
+    box-shadow: 0 4px 16px rgb(0 0 0 / 0.06);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-motion .dashboard-panel, .dashboard-motion .dashboard-meter {
+    animation: none;
+    transition: none;
+  }
+}
