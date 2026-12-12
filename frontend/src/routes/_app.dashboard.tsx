@@ -7,7 +7,7 @@ import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
 } from "recharts";
 import {
-  RefreshCw, MapPin, List, PlusCircle,
+  RefreshCw, MapPin, List, PlusCircle, Server, Activity, CirclePause, Cloud, ArrowUpRight,
 } from "lucide-react";
 
 export const Route = createFileRoute("/_app/dashboard")({
@@ -32,11 +32,11 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 };
 
 function KpiCard({
-  label, value, hint, hintClass = "text-muted-foreground",
-}: Readonly<{ label: string; value: number; hint?: string; hintClass?: string }>) {
+  label, value, hint, icon: Icon, hintClass = "text-muted-foreground",
+}: Readonly<{ label: string; value: number | string; hint?: string; icon: typeof Server; hintClass?: string }>) {
   return (
-    <div className="dashboard-panel bg-surface rounded-xl border border-border p-4 sm:p-5 min-w-0">
-      <div className="mb-2 text-xs text-muted-foreground">{label}</div>
+    <div className="dashboard-panel dashboard-kpi bg-surface rounded-xl border border-border p-4 sm:p-5 min-w-0">
+      <div className="mb-4 flex items-center justify-between gap-2"><span className="text-xs font-medium text-muted-foreground">{label}</span><span className="dashboard-icon" aria-hidden="true"><Icon className="size-5" /></span></div>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <span className="text-3xl font-semibold tracking-tight text-foreground tabular-nums">{value}</span>
         {hint && <span className={`text-xs ${hintClass}`}>{hint}</span>}
@@ -81,8 +81,20 @@ function Dashboard() {
 
   return (
     <div className="dashboard-motion min-w-0 p-3 sm:p-5 lg:p-6 space-y-4 sm:space-y-6">
-      <PageHeader title="Fleet overview" />
-      <p className="text-sm text-muted-foreground">Monitor your infrastructure, provider distribution and recent synchronisation activity.</p>
+      <section className="dashboard-hero dashboard-panel relative isolate overflow-hidden rounded-2xl border border-border p-5 sm:p-7">
+        <div className="relative z-10 max-w-xl space-y-4">
+          <div className="flex items-center gap-2 text-xs font-medium tracking-wide text-muted-foreground"><span className="size-2 rounded-full bg-accent" /> Infrastructure control centre</div>
+          <PageHeader title="Fleet overview" />
+          <p className="max-w-md text-sm leading-relaxed text-muted-foreground">Monitor your infrastructure, provider distribution and recent synchronisation activity.</p>
+          <Link to="/resource-map" className="dashboard-cta inline-flex min-h-11 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground">Explore resource map <ArrowUpRight className="size-4" /></Link>
+        </div>
+        <div className="dashboard-scene hidden sm:block" aria-hidden="true">
+          <div className="dashboard-platform" />
+          <div className="dashboard-rack">
+            {[0, 1, 2].map(i => <div key={i} className="dashboard-rack-unit" style={{ "--rack-index": i } as React.CSSProperties}><i /><i /><span /></div>)}
+          </div>
+        </div>
+      </section>
 
       {/* Sync banner */}
       {running_ && (
@@ -92,12 +104,13 @@ function Dashboard() {
         </div>
       )}
 
+      {(stats.isError || creds.isError || logs.isError) && <p role="alert" className="rounded-lg border border-border bg-surface p-3 text-sm text-destructive">Some dashboard data could not be loaded. Please retry or check your connection.</p>}
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 min-[420px]:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-        <KpiCard label="Total instances" value={total} />
-        <KpiCard label="Running" value={running} hint={`${runningPct}% of fleet`} hintClass="text-success" />
-        <KpiCard label="Stopped" value={stopped} hint={`${stoppedPct}% of fleet`} />
-        <KpiCard label="Connected providers" value={activeProviders} hint={`${creds.data?.total ?? 0} total`} />
+      <div className="dashboard-kpi-grid grid grid-cols-1 min-[420px]:grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+        <KpiCard label="Total instances" icon={Server} value={stats.isSuccess ? total : "—"} />
+        <KpiCard label="Running" icon={Activity} value={stats.isSuccess ? running : "—"} hint={stats.isSuccess ? `${runningPct}% of fleet` : undefined} hintClass="text-success" />
+        <KpiCard label="Stopped" icon={CirclePause} value={stats.isSuccess ? stopped : "—"} hint={stats.isSuccess ? `${stoppedPct}% of fleet` : undefined} />
+        <KpiCard label="Connected providers" icon={Cloud} value={creds.isSuccess ? activeProviders : "—"} hint={creds.isSuccess ? `${creds.data?.total ?? 0} total` : undefined} />
       </div>
 
       {/* Main chart */}
