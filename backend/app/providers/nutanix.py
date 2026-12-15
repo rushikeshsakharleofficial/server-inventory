@@ -24,6 +24,24 @@ class NutanixProvider(CloudProvider):
             urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
         return base, {"auth": (self.config["username"], self.config["password"]), "verify": verify, "timeout": 30}
 
+    def _bucket_count(self, base: str, kw: dict[str, Any], ext_id: str) -> int | None:
+        """Bucket count from the Objects stats API (v4.0 has no bucket-list endpoint; names need S3)."""
+        import requests
+        from datetime import datetime, timedelta, timezone
+
+        end = datetime.now(timezone.utc)
+        try:
+            r = requests.get(
+                f"{base}/api/objects/v4.0/stats/object-stores/{ext_id}",
+                params={"$startTime": (end - timedelta(hours=1)).isoformat(), "$endTime": end.isoformat(), "$select": "bucketCount"},
+                **kw,
+            )
+            r.raise_for_status()
+            series = ((r.json().get("data") or {}).get("bucketCount")) or []
+            return int(series[-1]["value"]) if series else None
+        except Exception:  # noqa: BLE001 - stats are best effort; the store row must still sync
+            return None
+
     def fetch_object_storages(self) -> list[dict[str, Any]]:
         import requests
 
@@ -59,6 +77,7 @@ class NutanixProvider(CloudProvider):
                         "deployment_version": o.get("deploymentVersion"),
                         "worker_nodes": o.get("numWorkerNodes"),
                         "created": o.get("creationTime"),
+                        "bucket_count": self._bucket_count(base, kw, o["extId"]) if state == "OBJECT_STORE_AVAILABLE" else None,
                     },
                 })
             page += 1
@@ -149,6 +168,49 @@ class NutanixProvider(CloudProvider):
                 })
         return out
 
+    def _cvms(self) -> list[dict[str, Any]]:
+        """Controller VMs: v3 vms/list hides them, the groups API (what BOD counts) does not."""
+        import requests
+        base, kw = self._conn()
+        out: list[dict[str, Any]] = []
+        attrs = ["vm_name", "cluster", "cluster_name", "power_state", "ip_addresses", "num_vcpus", "memory_size_bytes"]
+        offset = 0
+        while True:
+            r = requests.post(
+                f"{base}/api/nutanix/v3/groups",
+                json={"entity_type": "vm", "filter_criteria": "is_cvm==1", "group_member_count": PAGE,
+                      "group_member_offset": offset, "group_member_attributes": [{"attribute": a} for a in attrs]},
+                **kw,
+            )
+            r.raise_for_status()
+            g = (r.json().get("group_results") or [{}])[0]
+            rows = g.get("entity_results") or []
+            for e in rows:
+                d = {a["name"]: [v for x in a.get("values") or [] for v in x.get("values") or []] for a in e.get("data") or []}
+                one = lambda k: (d.get(k) or [None])[0]
+                ips = d.get("ip_addresses") or []
+                mem = one("memory_size_bytes")
+                out.append({
+                    "cloud_id": e["entity_id"],
+                    "name": one("vm_name") or e["entity_id"],
+                    "provider": "nutanix",
+                    "region": one("cluster_name"),
+                    "instance_type": "CVM",
+                    "status": POWER_MAP.get((one("power_state") or "").upper(), "unknown"),
+                    "public_ip": None,
+                    # 192.168.5.x is the internal CVM/hypervisor network, not a management address
+                    "private_ip": next((i for i in ips if ipaddress.ip_address(i).is_private and not i.startswith("192.168.5.")), None),
+                    "vcpu": int(one("num_vcpus")) if one("num_vcpus") else None,
+                    "memory_gb": round(int(mem) / 1024**3, 1) if mem else None,
+                    "storage_gb": None,
+                    "os": None,
+                    "tags": {},
+                    "extra": {"cluster_uuid": one("cluster"), "is_cvm": True, "all_ips": ips},
+                })
+            offset += len(rows)
+            if not rows or offset >= g.get("total_entity_count", 0):
+                return out
+
     def fetch_servers(self) -> list[dict[str, Any]]:
         servers: list[dict[str, Any]] = []
         for ent in self._entities("vm", "vms"):
@@ -201,4 +263,5 @@ class NutanixProvider(CloudProvider):
                 },
             })
 
+        servers.extend(self._cvms())
         return servers

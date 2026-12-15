@@ -34,7 +34,7 @@ pip install -r requirements.txt
 
 Required:
 
-- `SERVER_INVENTORY_BASE_URL` — Backend URL (e.g. `https://142.44.210.103:8444` for VPS, `http://localhost:8001` for local dev)
+- `SERVER_INVENTORY_BASE_URL` — Backend URL (e.g. `https://inventory.example.com` for a deployment, `http://localhost:8001` for local dev)
 - `SERVER_INVENTORY_API_KEY` — Bearer token starting with `si_live_`
 
 Optional:
@@ -52,7 +52,7 @@ Add to your `claude_desktop_config.json` under `"mcpServers"`:
       "command": "python3",
       "args": ["/absolute/path/to/server-inventory/mcp-server/server.py"],
       "env": {
-        "SERVER_INVENTORY_BASE_URL": "https://142.44.210.103:8444",
+        "SERVER_INVENTORY_BASE_URL": "https://inventory.example.com",
         "SERVER_INVENTORY_API_KEY": "si_live_your_key_here",
         "SERVER_INVENTORY_VERIFY_SSL": "false"
       }

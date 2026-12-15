@@ -7,7 +7,11 @@ function resolveApiBase(): string {
   const configured = (
     import.meta.env.VITE_API_URL as string | undefined
   )?.trim();
-  if (configured) {
+  // "origin" = same-origin API behind a reverse proxy (single tunnel port).
+  if (configured === "origin" && globalThis.window !== undefined) {
+    return globalThis.location.origin;
+  }
+  if (configured && configured !== "origin") {
     let end = configured.length;
     while (end > 0 && configured[end - 1] === "/") end--;
     return configured.slice(0, end);
@@ -223,11 +227,11 @@ export interface Credential {
 export interface SyncLog {
   id: number;
   provider?: string | null;
+  credential_name?: string | null;
   status: string;
   servers_added: number;
   servers_updated: number;
   error_message?: string | null;
-  credential_name?: string | null;
   started_at?: string | null;
   completed_at?: string | null;
 }
@@ -366,6 +370,12 @@ export interface ObjectStorage {
   extra?: Record<string, unknown>;
   last_synced?: string | null;
   user_count?: number;
+  bucket_count?: number;
+}
+
+export interface ObjectStorageBucket {
+  name: string;
+  created?: string | null;
 }
 
 export interface ObjectStorageUser {

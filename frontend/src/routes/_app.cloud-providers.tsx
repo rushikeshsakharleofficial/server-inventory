@@ -10,7 +10,7 @@ import {
   Modal,
 } from "@/components/ui-bits";
 import { useState, type ReactNode } from "react";
-import { Plus, Trash2, Power, Pencil, Lock, AlertTriangle } from "lucide-react";
+import { Plus, Trash2, Power, Pencil, Lock, AlertTriangle, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import {
   AdvancedFilter,
@@ -147,6 +147,16 @@ function CredentialsPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const sync = useMutation({
+    mutationFn: (id: number) =>
+      api("/api/sync", { method: "POST", query: { credential_id: id } }),
+    onSuccess: () => {
+      toast.success("Sync started");
+      qc.invalidateQueries({ queryKey: ["syncLogs"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   return (
     <div className="p-6 space-y-4">
       <PageHeader
@@ -204,6 +214,16 @@ function CredentialsPage() {
                 {c.provider}
               </div>
               <div className="flex gap-1 mt-3">
+                <button
+                  onClick={() => sync.mutate(c.id)}
+                  disabled={!c.is_active || (sync.isPending && sync.variables === c.id)}
+                  className="p-1.5 hover:bg-muted rounded-md text-muted-foreground disabled:opacity-40"
+                  title="Sync this account"
+                >
+                  <RefreshCw
+                    className={`size-3.5 ${sync.isPending && sync.variables === c.id ? "animate-spin" : ""}`}
+                  />
+                </button>
                 <button
                   onClick={() => toggle.mutate(c.id)}
                   className="p-1.5 hover:bg-muted rounded-md text-muted-foreground"
