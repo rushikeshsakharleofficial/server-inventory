@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { api, type Page, type ObjectStorage, type ObjectStorageUser } from "@/lib/api";
+import { api, type Page, type ObjectStorage, type ObjectStorageUser, type ObjectStorageBucket } from "@/lib/api";
 import { Card, PageHeader, ProviderBadge, StatusPill, EmptyState, confirmAsync } from "@/components/ui-bits";
 import { SmartTable, type SmartTableColumn } from "@/components/SmartTable";
 import { RefreshCw } from "lucide-react";
@@ -77,7 +77,56 @@ export function UsersPanel({ store, onClose }: { store: ObjectStorage; onClose: 
   );
 }
 
+function BucketsPanel({ store, onClose, onUsers }: { store: ObjectStorage; onClose: () => void; onUsers: () => void }) {
+  const qc = useQueryClient();
+  const base = `/api/object-storages/${store.id}`;
+  const key = ["os-buckets", store.id];
+  const { data, isError } = useQuery({ queryKey: key, queryFn: () => api<{ has_key: boolean; buckets: ObjectStorageBucket[] }>(`${base}/buckets`) });
+  const [draft, setDraft] = useState({ access_key: "", secret_key: "", verify_tls: true });
+  const refresh = useMutation({
+    mutationFn: () => api(`${base}/buckets/refresh`, { method: "POST" }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["os"] }); return qc.invalidateQueries({ queryKey: key }); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const saveKey = useMutation({
+    mutationFn: () => api(`${base}/s3-key`, { method: "PUT", json: draft }),
+    onSuccess: () => { setDraft({ access_key: "", secret_key: "", verify_tls: draft.verify_tls }); refresh.mutate(); },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const buckets = data?.buckets ?? [];
+  const inp = "px-2 py-1 text-sm border rounded-md bg-background";
+  return (
+    <Card className="p-4 space-y-3">
+      <div className="flex justify-between items-center">
+        <h3 className="font-medium">Buckets in {store.name}</h3>
+        <div className="flex gap-3 text-sm">
+          <button onClick={() => refresh.mutate()} disabled={!data?.has_key || refresh.isPending} className="text-primary disabled:opacity-60">Refresh</button>
+          <button onClick={onUsers} className="text-muted-foreground">Users</button>
+          <button onClick={onClose} className="text-muted-foreground">Close</button>
+        </div>
+      </div>
+      {isError && <p className="text-sm text-destructive">Failed to load buckets.</p>}
+      <table className="w-full text-sm">
+        <thead className="text-left text-muted-foreground"><tr><th>Bucket</th><th>Created</th></tr></thead>
+        <tbody>
+          {buckets.map((b) => (
+            <tr key={b.name} className="border-t"><td className="py-1.5 font-medium">{b.name}</td><td>{b.created ? new Date(b.created).toLocaleString() : "—"}</td></tr>
+          ))}
+          {!buckets.length && <tr><td colSpan={2} className="py-3 text-muted-foreground">{data?.has_key ? "No buckets yet. Press Refresh." : "Enter an S3 access key below to list buckets."}</td></tr>}
+        </tbody>
+      </table>
+      <form className="flex flex-wrap gap-2 items-center" onSubmit={(e) => { e.preventDefault(); saveKey.mutate(); }}>
+        <input required className={inp} placeholder="S3 access key" autoComplete="off" value={draft.access_key} onChange={(e) => setDraft({ ...draft, access_key: e.target.value })} />
+        <input required type="password" className={inp} placeholder="S3 secret key" autoComplete="new-password" value={draft.secret_key} onChange={(e) => setDraft({ ...draft, secret_key: e.target.value })} />
+        <label className="text-sm flex items-center gap-1"><input type="checkbox" checked={draft.verify_tls} onChange={(e) => setDraft({ ...draft, verify_tls: e.target.checked })} /> Verify TLS</label>
+        <button disabled={saveKey.isPending} className="px-3 py-1 text-sm bg-primary text-primary-foreground rounded-md disabled:opacity-60">{data?.has_key ? "Replace key and refresh" : "Save key and list"}</button>
+      </form>
+    </Card>
+  );
+}
+
 function ObjectStoragePage() {
+  const [showUsers, setShowUsers] = useState(false);
   const [selected, setSelected] = useState<ObjectStorage | null>(null);
   const qc = useQueryClient();
   const [fs, setFs] = useState<FilterState>(emptyFilterState);
@@ -119,6 +168,7 @@ function ObjectStoragePage() {
       className: "font-mono text-xs text-muted-foreground",
       render: (v) => String(v.extra?.state ?? "—"),
     },
+    { key: "buckets", header: "Buckets", render: (v) => v.bucket_count || (v.extra?.bucket_count as number | undefined) || 0 },
     { key: "users", header: "Users", render: (v) => v.user_count ?? 0 },
     { key: "status", header: "Status", className: "text-right", render: (v) => <StatusPill status={v.status} /> },
   ];
@@ -149,7 +199,7 @@ function ObjectStoragePage() {
         columns={columns}
         rows={items}
         rowKey={(v) => v.id}
-        onRowClick={setSelected}
+        onRowClick={(v) => { setSelected(v); setShowUsers(false); }}
         mode="server"
         page={page}
         onPageChange={setPage}
@@ -159,7 +209,9 @@ function ObjectStoragePage() {
         error={error ? (error as Error).message : null}
         empty={<EmptyState title="No object stores" description="Add a provider with Objects enabled, then run a sync" />}
       />
-      {selected && <UsersPanel store={selected} onClose={() => setSelected(null)} />}
+      {selected && (showUsers
+        ? <UsersPanel store={selected} onClose={() => setSelected(null)} />
+        : <BucketsPanel key={selected.id} store={selected} onClose={() => setSelected(null)} onUsers={() => setShowUsers(true)} />)}
     </div>
   );
 }

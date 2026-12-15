@@ -451,6 +451,19 @@ class ObjectStorageUser(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class ObjectStorageS3KeyIn(BaseModel):
+    access_key: str = Field(min_length=1, max_length=255)
+    secret_key: str = Field(min_length=1, max_length=1024)
+    verify_tls: bool = True
+
+
+class ObjectStorageBucket(BaseModel):
+    name: str
+    created: datetime | None = None
+
+    model_config = {"from_attributes": True}
+
+
 class ObjectStorageResponse(BaseModel):
     id: int
     cloud_id: str | None = None
@@ -464,6 +477,7 @@ class ObjectStorageResponse(BaseModel):
     created_at: datetime | None = None
     last_synced: datetime | None = None
     user_count: int = 0
+    bucket_count: int = 0
 
     model_config = {"from_attributes": True}
 

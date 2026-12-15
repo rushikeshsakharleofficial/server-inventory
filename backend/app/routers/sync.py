@@ -3,7 +3,7 @@ import threading
 import concurrent.futures
 import time
 from typing import Annotated
-from fastapi import APIRouter, Depends, BackgroundTasks, Query
+from fastapi import APIRouter, Depends, BackgroundTasks, Query, HTTPException
 from psycopg2 import errors
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
@@ -22,8 +22,8 @@ router = APIRouter(prefix="/api/sync", tags=["sync"])
 
 _SYNC_STOPPED_MSG = "Sync stopped by user"
 
-SYNC_BATCH_SIZE: int = 25
-SYNC_BATCH_DELAY_S: float = 0.15
+SYNC_BATCH_SIZE: int = 100
+SYNC_BATCH_DELAY_S: float = 0.02
 DEADLOCK_RETRIES: int = 3
 SYNC_PROVIDER_PARALLELISM: int = 8
 FETCH_TIMEOUT_S: int = 300
@@ -197,6 +197,37 @@ def _upsert_servers_in_batches(db, log, cred, srv_list: list, existing_map: dict
     return added, updated, new_servers
 
 
+STALE_MAX_FRACTION = 0.3  # refuse to prune more than this share of a cluster's rows in one sync
+
+
+def _prune_stale_nutanix(db, srv_list: list, warnings: list[str]) -> int:
+    """Delete Nutanix rows whose VM no longer exists in a cluster this fetch covered.
+    shortcut: nutanix only (clusters map 1:1 to a Prism); other providers share regions across accounts, so they are not pruned."""
+    seen: dict[str, set] = {}
+    for s in srv_list:
+        cu = (s.get("extra") or {}).get("cluster_uuid")
+        if cu and s.get("cloud_id"):
+            seen.setdefault(cu, set()).add(s["cloud_id"])
+    removed = 0
+    for cu, ids in seen.items():
+        rows = (
+            db.query(models.Server)
+            .filter(models.Server.provider == "nutanix", models.Server.extra["cluster_uuid"].astext == cu)
+            .all()
+        )
+        stale = [r for r in rows if r.cloud_id not in ids]
+        if not stale:
+            continue
+        if len(stale) > len(rows) * STALE_MAX_FRACTION:
+            warnings.append(f"stale prune skipped for cluster {cu}: {len(stale)}/{len(rows)} rows")
+            continue
+        for r in stale:
+            db.delete(r)
+        removed += len(stale)
+    db.commit()
+    return removed
+
+
 def _sync_one_credential(db, cred) -> None:
     from ..stats_utils import take_snapshot
 
@@ -221,6 +252,11 @@ def _sync_one_credential(db, cred) -> None:
         added, updated, new_servers = _upsert_servers_in_batches(
             db, log, cred, srv_list, existing_map, stop_event
         )
+
+        if cred.provider == "nutanix" and srv_list and not stop_event.is_set():
+            removed = _prune_stale_nutanix(db, srv_list, warnings)
+            if removed:
+                warnings.append(f"servers_removed={removed}")
 
         # SSH IP fetch — best-effort, runs after provider sync
         _ssh_fetch_ips(db, list(dict.fromkeys([*existing_map.values(), *new_servers])))
@@ -265,7 +301,7 @@ def _sync_one_credential(db, cred) -> None:
     })
 
 
-def _run_sync(provider_name: str | None, db_url: str) -> None:
+def _run_sync(provider_name: str | None, db_url: str, credential_id: int | None = None) -> None:
     from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
 
@@ -279,6 +315,8 @@ def _run_sync(provider_name: str | None, db_url: str) -> None:
         )
         if provider_name:
             q = q.filter(models.Credential.provider == provider_name)
+        if credential_id is not None:
+            q = q.filter(models.Credential.id == credential_id)
 
         for cred in q.all():
             _sync_one_credential(db, cred)
@@ -313,18 +351,24 @@ def trigger_sync(
     db: Annotated[Session, Depends(get_db)],
     _: Annotated[models.User, Depends(require_perm("sync", "write"))],
     provider: str | None = None,
+    credential_id: int | None = None,
 ) -> dict[str, str]:
+    if credential_id is not None:
+        cred = db.get(models.Credential, credential_id)
+        if cred is None:
+            raise HTTPException(status_code=404, detail="Credential not found")
+        provider = cred.provider
     add_event_log(
         db,
         source="sync",
         resource=provider or "all",
         event="Sync requested",
         owner=getattr(_, "username", None),
-        message=f"provider={provider or 'all'}",
+        message=f"provider={provider or 'all'}" + (f", credential_id={credential_id}" if credential_id is not None else ""),
     )
     db.commit()
     if provider:
-        background_tasks.add_task(_run_sync, provider, DATABASE_URL)
+        background_tasks.add_task(_run_sync, provider, DATABASE_URL, credential_id)
     else:
         background_tasks.add_task(_run_sync_all_parallel, DATABASE_URL)
     return {"message": "Sync started", "provider": provider or "all"}

@@ -449,6 +449,27 @@ class ObjectStorageUser(Base):
     __table_args__ = (Index("uq_object_user", "store_id", "username", unique=True),)
 
 
+class ObjectStorageS3Key(Base):
+    """S3 key pair used to list a store's buckets (secret Fernet-encrypted)."""
+    __tablename__ = "object_storage_s3_keys"
+
+    store_id   = Column(Integer, ForeignKey("object_storages.id", ondelete="CASCADE"), primary_key=True)
+    access_key = Column(String(255), nullable=False)
+    secret_enc = Column(String(1024), nullable=False)
+    verify_tls = Column(Boolean, nullable=False, default=True)
+
+
+class ObjectStorageBucket(Base):
+    __tablename__ = "object_storage_buckets"
+
+    id         = Column(Integer, primary_key=True)
+    store_id   = Column(Integer, ForeignKey("object_storages.id", ondelete="CASCADE"), nullable=False, index=True)
+    name       = Column(String(255), nullable=False)
+    created    = Column(DateTime(timezone=True), nullable=True)
+
+    __table_args__ = (Index("uq_object_bucket", "store_id", "name", unique=True),)
+
+
 class DnsRecord(Base):
     __tablename__ = "dns_records"
 

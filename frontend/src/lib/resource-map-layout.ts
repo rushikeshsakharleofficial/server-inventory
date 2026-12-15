@@ -120,7 +120,7 @@ export function apiToFlow(rmData: RmApiData): { nodes: Node[]; edges: Edge[] } {
       target: e.to,
       type: "smoothstep",
       label: e.label,
-      labelStyle: { fontSize: 9, fill: "#94a3b8" },
+      labelStyle: { fontSize: 11, fill: "#94a3b8" },
       labelBgStyle: { fill: "#fff", fillOpacity: 0.85 },
       style: { stroke: "#cbd5e1", strokeWidth: 2 },
       markerEnd: { type: MarkerType.ArrowClosed, color: "#cbd5e1", width: 10, height: 10 },
