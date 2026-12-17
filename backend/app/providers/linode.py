@@ -1,5 +1,6 @@
 from typing import Any
-from .base import CloudProvider
+from .base import CloudProvider, server_response
+from ..snapshots import SnapshotFetch, VmSnapshot, snapshot_failure
 
 STATUS_MAP = {
     "running": "running",
@@ -21,9 +22,35 @@ class LinodeProvider(CloudProvider):
     def provider_name(self) -> str:
         return "linode"
 
+    @staticmethod
+    def _linode_to_server(linode) -> dict[str, Any]:
+        ips = linode.get("ipv4", [])
+        specs = linode.get("specs", {})
+        return {
+            "cloud_id": str(linode["id"]),
+            "name": linode["label"],
+            "provider": "linode",
+            "region": linode.get("region"),
+            "instance_type": linode.get("type"),
+            "status": STATUS_MAP.get(linode.get("status", ""), "unknown"),
+            "public_ip": ips[0] if ips else None,
+            "private_ip": None,
+            "vcpu": specs.get("vcpus"),
+            "memory_gb": round(specs["memory"] / 1024, 1) if specs.get("memory") else None,
+            "storage_gb": specs.get("disk"),
+            "os": linode.get("image", ""),
+            "tags": {tag: tag for tag in linode.get("tags", [])},
+            "extra": {
+                "hypervisor": linode.get("hypervisor"),
+                "created": linode.get("created"),
+            },
+        }
+
     def fetch_servers(self) -> list[dict[str, Any]]:
         import requests
 
+        self.server_inventory_complete = False
+        expected = None
         token = self.config["api_token"]
         headers: dict[str, str | bytes] = {"Authorization": f"Bearer {token}"}
         servers = []
@@ -38,35 +65,56 @@ class LinodeProvider(CloudProvider):
             )
             resp.raise_for_status()
             data = resp.json()
+            if expected is None:
+                expected = data.get("results")
 
             for linode in data["data"]:
-                ips = linode.get("ipv4", [])
-                specs = linode.get("specs", {})
-                servers.append({
-                    "cloud_id": str(linode["id"]),
-                    "name": linode["label"],
-                    "provider": "linode",
-                    "region": linode.get("region"),
-                    "instance_type": linode.get("type"),
-                    "status": STATUS_MAP.get(linode.get("status", ""), "unknown"),
-                    "public_ip": ips[0] if ips else None,
-                    "private_ip": None,
-                    "vcpu": specs.get("vcpus"),
-                    "memory_gb": round(specs["memory"] / 1024, 1) if specs.get("memory") else None,
-                    "storage_gb": specs.get("disk"),
-                    "os": linode.get("image", ""),
-                    "tags": {tag: tag for tag in linode.get("tags", [])},
-                    "extra": {
-                        "hypervisor": linode.get("hypervisor"),
-                        "created": linode.get("created"),
-                    },
-                })
+                servers.append(self._linode_to_server(linode))
 
             if page >= data.get("pages", 1):
                 break
             page += 1
 
+        self.server_inventory_complete = expected is not None and len(servers) == expected and "pages" in data
         return servers
+
+    def fetch_server(self, server):
+        import requests
+
+        resp = requests.get(
+            f"https://api.linode.com/v4/linode/instances/{int(server['cloud_id'])}",
+            headers={"Authorization": f"Bearer {self.config['api_token']}"}, timeout=30,
+        )
+        return self._linode_to_server(server_response(resp))
+
+    def fetch_server_snapshots(self, servers, stop_event, *, targeted=False):
+        import requests
+
+        results = {}
+        for server in servers:
+            if stop_event.is_set():
+                break
+            vm_id = server["cloud_id"]
+            try:
+                resp = requests.get(
+                    f"https://api.linode.com/v4/linode/instances/{int(vm_id)}/backups",
+                    headers={"Authorization": f"Bearer {self.config['api_token']}"}, timeout=30,
+                )
+                resp.raise_for_status()
+                manual = resp.json().get("snapshot") or {}
+                items = []
+                for snap in (manual.get("current"), manual.get("in_progress")):
+                    if snap and snap.get("id") is not None:
+                        disks = snap.get("disks")
+                        items.append(VmSnapshot(
+                            id=str(snap["id"]), name=snap.get("label") or str(snap["id"]), kind="vm",
+                            status=snap.get("status") or "unknown", created_at=snap.get("created"),
+                            size_gb=sum(d["size"] for d in disks) / 1024 if disks and all(d.get("size") is not None for d in disks) else None,
+                        ))
+                results[vm_id] = SnapshotFetch(items=items)
+            except Exception as exc:
+                results[vm_id] = snapshot_failure(exc)
+        return results
 
     def fetch_databases(self) -> list[dict[str, Any]]:
         import requests

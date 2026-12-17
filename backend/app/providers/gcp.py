@@ -1,13 +1,14 @@
 import json
 from typing import Any
-from .base import CloudProvider
+from .base import CloudProvider, ServerNotFoundError
+from ..snapshots import SnapshotFetch, VmSnapshot, snapshot_failure
 
 _GCP_CLOUD_PLATFORM_SCOPE = "https://www.googleapis.com/auth/cloud-platform"
 
 STATUS_MAP = {
     "RUNNING": "running",
     "STOPPED": "stopped",
-    "TERMINATED": "terminated",
+    "TERMINATED": "stopped",
     "STAGING": "pending",
     "PROVISIONING": "pending",
     "SUSPENDED": "stopped",
@@ -95,11 +96,13 @@ class GCPProvider(CloudProvider):
             "tags": dict(inst.labels) if inst.labels else {},
             "extra": {
                 "project_id": project_id,
+                "instance_name": inst.name,
                 "creation_timestamp": inst.creation_timestamp,
             },
         }
 
     def fetch_servers(self) -> list[dict[str, Any]]:
+        self.server_inventory_complete = False
         try:
             from google.cloud import compute_v1
             from google.oauth2 import service_account
@@ -119,7 +122,104 @@ class GCPProvider(CloudProvider):
                 continue
             for inst in response.instances:
                 servers.append(self._gcp_instance_dict(inst, zone_key, project_id))
+        self.server_inventory_complete = True
         return servers
+
+    def fetch_server(self, server):
+        from google.cloud import compute_v1
+        from google.oauth2 import service_account
+        from google.api_core.exceptions import NotFound
+
+        project = self._gcp_project_id()
+        if not project or not server.get("zone"):
+            raise ValueError("Missing project or zone")
+        if (server.get("extra") or {}).get("project_id", project) != project:
+            raise ValueError("Instance project does not match credential")
+        client = compute_v1.InstancesClient(credentials=self._gcp_credentials(service_account))
+        name = (server.get("extra") or {}).get("instance_name")
+        try:
+            if name:
+                instance = client.get(project=project, zone=server["zone"], instance=name, timeout=30)
+            else:
+                matches = list(client.list(request={"project": project, "zone": server["zone"], "filter": f'id = "{int(server["cloud_id"])}"'}, timeout=30))
+                if not matches:
+                    raise ServerNotFoundError("Server no longer exists")
+                if len(matches) != 1:
+                    raise ValueError("Expected exactly one instance")
+                instance = matches[0]
+        except NotFound as exc:
+            raise ServerNotFoundError("Server no longer exists") from exc
+        if str(instance.id) != server["cloud_id"]:
+            raise ValueError("Instance identity changed")
+        return self._gcp_instance_dict(instance, f"zones/{server['zone']}", project)
+
+    def fetch_server_snapshots(self, servers, stop_event, *, targeted=False):
+        from google.cloud import compute_v1
+        from google.oauth2 import service_account
+        from urllib.parse import urlsplit
+
+        if stop_event.is_set():
+            return {}
+        try:
+            project = self._gcp_project_id()
+            if not project:
+                raise ValueError("Missing project")
+            credentials = self._gcp_credentials(service_account)
+            instances = compute_v1.InstancesClient(credentials=credentials)
+            zonal_disks = compute_v1.DisksClient(credentials=credentials)
+            regional_disks = compute_v1.RegionDisksClient(credentials=credentials)
+            snapshots = compute_v1.SnapshotsClient(credentials=credentials)
+        except Exception as exc:
+            return {s["cloud_id"]: snapshot_failure(exc) for s in servers}
+        results, disks = {}, {}
+        for server in servers:
+            if stop_event.is_set():
+                break
+            vm_id = server["cloud_id"]
+            try:
+                instance = instances.get(project=project, zone=server["zone"], instance=server["name"], timeout=30)
+                if str(instance.id) != vm_id:
+                    raise ValueError("Instance identity changed")
+                attached = []
+                for disk in instance.disks:
+                    if not disk.source:
+                        continue  # Local SSDs have no persistent disk or snapshot API.
+                    parts = urlsplit(disk.source).path.strip("/").split("/")[-6:]
+                    if len(parts) != 6 or parts[0] != "projects" or parts[1] != project or parts[4] != "disks":
+                        raise ValueError("Unexpected disk identity")
+                    if parts[2] == "zones":
+                        resource = zonal_disks.get(project=project, zone=parts[3], disk=parts[5], timeout=30)
+                    elif parts[2] == "regions":
+                        resource = regional_disks.get(project=project, region=parts[3], disk=parts[5], timeout=30)
+                    else:
+                        raise ValueError("Unknown disk scope")
+                    attached.append((str(resource.id), disk.source, disk.device_name))
+                for disk_id, source, name in attached:
+                    disks.setdefault(disk_id, []).append((vm_id, source, name))
+                results[vm_id] = SnapshotFetch()
+            except Exception as exc:
+                results[vm_id] = snapshot_failure(exc)
+        if not disks or stop_event.is_set():
+            return results
+        try:
+            if targeted:
+                records = snapshots.list(request={"project": project, "filter": " OR ".join(f'sourceDiskId = "{disk_id}"' for disk_id in disks)}, timeout=30)
+            else:
+                records = snapshots.list(project=project, timeout=30)
+            for snap in records:
+                if stop_event.is_set():
+                    break
+                for vm_id, source, name in disks.get(str(snap.source_disk_id), []):
+                    if urlsplit(snap.source_disk).path != urlsplit(source).path:
+                        continue
+                    results[vm_id].items.append(VmSnapshot(
+                        id=str(snap.id), name=snap.name or str(snap.id), kind="disk", status=snap.status or "unknown",
+                        created_at=snap.creation_timestamp, size_gb=snap.disk_size_gb,
+                        source_disk_id=source, source_disk_name=name,
+                    ))
+        except Exception as exc:
+            results = {vm: snapshot_failure(exc) if r.state == "ready" else r for vm, r in results.items()}
+        return results
 
     def fetch_databases(self) -> list[dict[str, Any]]:
         import requests

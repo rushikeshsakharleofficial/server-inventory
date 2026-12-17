@@ -524,6 +524,18 @@ def _apply_ssh_facts_to_server(server, ssh_info: dict) -> None:
         server.hostname = ssh_info["hostname"]
 
 
+@router.post("/{server_id}/sync", response_model=schemas.ServerResponse,
+             responses={410: {"description": "Deleted cloud server removed from inventory"}})
+def cloud_sync_server(
+    server_id: int,
+    db: Annotated[Session, Depends(get_db)],
+    user: Annotated[models.User, Depends(require_perm("servers", "sync"))],
+):
+    from .sync import micro_sync_server
+
+    return micro_sync_server(db, server_id, user.username)
+
+
 @router.post(
     "/{server_id}/ssh-sync",
     response_model=schemas.ServerResponse,

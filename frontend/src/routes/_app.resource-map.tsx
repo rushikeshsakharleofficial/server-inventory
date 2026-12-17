@@ -1,14 +1,13 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { ReactFlowProvider, type Node, type Edge } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { toast } from "sonner";
 import { api, type Page, type Server } from "@/lib/api";
-import type { SshCredential } from "@/lib/api";
 import { apiToFlow, type RmApiData } from "@/lib/resource-map-layout";
 import { PageHeader, StatusPill } from "@/components/ui-bits";
 import { FlowInner, PropsPanel } from "@/components/resource-map-view";
+import { ServerSyncButton } from "@/components/server-sync-button";
 import { Maximize2, Minimize2, RefreshCw, Search, Network } from "lucide-react";
 
 export const Route = createFileRoute("/_app/resource-map")({
@@ -101,31 +100,41 @@ function ResourceMapPage() {
   const [search, setSearch] = useState("");
   const [flowData, setFlowData] = useState<{ nodes: Node[]; edges: Edge[] } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const qc = useQueryClient();
 
-  const syncAbortRef = useRef(false);
-  const syncRunningRef = useRef(false);
+  const [debounced, setDebounced] = useState("");
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(search.trim()), 300);
+    return () => clearTimeout(t);
+  }, [search]);
 
-  const servers = useQuery({
-    queryKey: ["servers", "map"],
-    queryFn: () => api<Page<Server>>("/api/servers", { query: { limit: 500 } }),
+  const PAGE = 500;
+  const servers = useInfiniteQuery({
+    queryKey: ["servers", "map", debounced],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      api<Page<Server>>("/api/servers", { query: { limit: PAGE, offset: pageParam, search: debounced || undefined } }),
+    getNextPageParam: (last, pages) => {
+      const loaded = pages.reduce((n, p) => n + p.items.length, 0);
+      return loaded < last.total ? loaded : undefined;
+    },
   });
+  const serverItems = servers.data?.pages.flatMap((p) => p.items) ?? [];
+  const serverTotal = servers.data?.pages[0]?.total ?? 0;
 
   useEffect(() => {
     if (!targetServerId || selectedServer || !servers.data) return;
-    const match = servers.data.items.find(s => s.id === targetServerId);
+    const match = serverItems.find(s => s.id === targetServerId);
     if (match) setSelectedServer(match);
-  }, [targetServerId, servers.data, selectedServer]);
-  const sshCreds = useQuery<SshCredential[]>({
-    queryKey: ["sshCredentials"],
-    queryFn: () => api("/api/ssh-credentials"),
-    staleTime: 60_000,
-  });
-  const defaultCredId = sshCreds.data?.find(c => c.is_default)?.id ?? sshCreds.data?.[0]?.id;
+  }, [targetServerId, servers.data, selectedServer]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const forceRef = useRef(false);
   const rmQuery = useQuery({
     queryKey: ["resourceMap", selectedServer?.id],
-    queryFn: () => api<RmApiData>(`/api/resource-map/server/${selectedServer!.id}`),
+    queryFn: () => {
+      const refresh = forceRef.current;
+      forceRef.current = false;
+      return api<RmApiData>(`/api/resource-map/server/${selectedServer!.id}`, { query: refresh ? { refresh: true } : undefined });
+    },
     enabled: !!selectedServer,
     staleTime: 5 * 60 * 1000,
     retry: false,
@@ -141,37 +150,6 @@ function ResourceMapPage() {
     }
   }, [rmQuery.data, rmQuery.isFetching, rmQuery.isError, selectedServer]);
 
-  const runSshSync = useCallback(async (serverList: Server[], credId: number) => {
-    if (syncRunningRef.current) return;
-    syncRunningRef.current = true;
-    syncAbortRef.current = false;
-    let done = 0, skipped = 0;
-    for (const s of serverList) {
-      if (syncAbortRef.current) break;
-      try {
-        await api(`/api/servers/${s.id}/ssh-sync?ssh_credential_id=${credId}`, { method: "POST" });
-        done++;
-      } catch { skipped++; }
-    }
-    syncRunningRef.current = false;
-    if (skipped) toast.error(`SSH sync failed for ${skipped} of ${done + skipped} servers`);
-    if (!syncAbortRef.current) qc.invalidateQueries({ queryKey: ["servers"] });
-  }, [qc]);
-
-  const prevUpdatedAt = useRef(0);
-  const initialDone = useRef(false);
-  useEffect(() => {
-    if (!servers.data || !initialDone.current) {
-      if (servers.data) initialDone.current = true;
-      prevUpdatedAt.current = servers.dataUpdatedAt;
-      return;
-    }
-    if (servers.dataUpdatedAt > prevUpdatedAt.current && defaultCredId) {
-      prevUpdatedAt.current = servers.dataUpdatedAt;
-      runSshSync(servers.data.items, defaultCredId);
-    }
-  }, [servers.dataUpdatedAt, servers.data, defaultCredId, runSshSync]);
-
   useEffect(() => {
     const h = () => setFullscreen(!!document.fullscreenElement);
     document.addEventListener("fullscreenchange", h);
@@ -183,12 +161,7 @@ function ResourceMapPage() {
     else { containerRef.current?.requestFullscreen(); setFullscreen(true); }
   };
 
-  const q = search.toLowerCase();
-  const filteredServers = (servers.data?.items ?? []).filter(s =>
-    !q || s.name.toLowerCase().includes(q) ||
-    (s.region ?? "").toLowerCase().includes(q) ||
-    s.provider.toLowerCase().includes(q)
-  );
+  const q = debounced;
 
   const CANVAS_H = "calc(100vh - 220px)";
 
@@ -224,13 +197,13 @@ function ResourceMapPage() {
 
           <div style={{ flex: 1, overflowY: "auto" }}>
             {(() => {
-              if (filteredServers.length > 0) {
+              if (serverItems.length > 0) {
                 return (
                   <div>
                     <div style={{ fontSize: 11, fontWeight: 500, color: "var(--color-muted-foreground)", padding: "0 4px", marginBottom: 4 }}>
-                      Servers ({filteredServers.length})
+                      Servers ({serverItems.length} of {serverTotal})
                     </div>
-                    {filteredServers.map(s => (
+                    {serverItems.map(s => (
                       <SidebarItem key={s.id} label={s.name}
                         sub={`${s.provider} · ${s.region ?? "—"}`}
                         status={s.status}
@@ -243,6 +216,12 @@ function ResourceMapPage() {
                         }}
                       />
                     ))}
+                    {servers.hasNextPage && (
+                      <button onClick={() => servers.fetchNextPage()} disabled={servers.isFetchingNextPage}
+                        className="w-full mt-1 py-1.5 text-xs rounded-md border border-border hover:bg-muted">
+                        {servers.isFetchingNextPage ? "Loading…" : "Load more"}
+                      </button>
+                    )}
                   </div>
                 );
               }
@@ -259,6 +238,19 @@ function ResourceMapPage() {
           className="flex-1 min-w-0 overflow-hidden relative rounded-lg border border-border"
           style={{ height: CANVAS_H, background: "var(--color-background)" }}
         >
+          {selectedServer && (
+            <div style={{ position: "absolute", top: 12, left: 12, zIndex: 10, display: "flex", gap: 6, alignItems: "center" }}>
+              <ServerSyncButton server={selectedServer} />
+              <button
+                type="button" title="Reload map from cloud (skip cache)"
+                disabled={rmQuery.isFetching}
+                onClick={() => { forceRef.current = true; rmQuery.refetch(); }}
+                className="p-1.5 rounded-md border border-border bg-card hover:bg-muted">
+                <RefreshCw className={rmQuery.isFetching ? "size-3.5 animate-spin" : "size-3.5"} />
+              </button>
+            </div>
+          )}
+
           {rmQuery.isFetching && (
             <div style={{
               position: "absolute", top: 12, right: 12, zIndex: 10,

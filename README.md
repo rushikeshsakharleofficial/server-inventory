@@ -4,7 +4,7 @@
 
 ### Self-hosted multi-cloud server inventory and infrastructure operations console
 
-Track servers, databases, Kubernetes clusters, block and object storage, and DNS records across AWS, GCP, Azure, DigitalOcean, Linode, OVH, Nutanix, and on-premise hosts — from one dashboard, with no vendor lock-in.
+Track servers, databases, Kubernetes clusters, block and object storage, and DNS records across AWS, GCP, Azure, DigitalOcean, Linode, OVH, Contabo, Hivelocity, Nutanix, and on-premise hosts — from one dashboard, with no vendor lock-in.
 
 [![License](https://img.shields.io/github/license/rushikeshsakharleofficial/server-inventory?style=for-the-badge)](https://github.com/rushikeshsakharleofficial/server-inventory/blob/main/LICENSE)
 [![Stars](https://img.shields.io/github/stars/rushikeshsakharleofficial/server-inventory?style=for-the-badge)](https://github.com/rushikeshsakharleofficial/server-inventory/stargazers)
@@ -48,9 +48,9 @@ Track servers, databases, Kubernetes clusters, block and object storage, and DNS
 Most cloud asset inventory tools are paid SaaS products that require sending your credentials and topology to a third party. ServerInventory runs entirely on infrastructure you control:
 
 - **Self-hosted** — credentials and server data never leave your own PostgreSQL instance
-- **Multi-cloud from day one** — AWS, GCP, Azure, DigitalOcean, Linode, OVH, Nutanix, plus manually-registered on-prem hosts
+- **Multi-cloud from day one** — AWS, GCP, Azure, DigitalOcean, Linode, OVH, Contabo, Hivelocity, Nutanix, plus manually-registered on-prem hosts
 - **No agent required** — cloud resources sync via provider APIs; on-prem hosts are discovered and enriched over SSH
-- **RBAC built in** — per-user and per-group permissions across every feature, JWT auth, optional TOTP MFA
+- **RBAC built in** — per-user and per-group permissions across every feature, local or LDAP sign-in, optional TOTP MFA
 - **Free and open source** — MIT licensed, fork it, self-host it, modify it
 
 ---
@@ -59,7 +59,7 @@ Most cloud asset inventory tools are paid SaaS products that require sending you
 
 ### Multi-Cloud Inventory
 
-- **Servers** — AWS EC2, GCP Compute Engine, Azure VMs, DigitalOcean Droplets, Linode instances, OVH bare metal/VPS/Public Cloud, Contabo VPS, Nutanix VMs, plus manually-registered on-prem hosts
+- **Servers** — AWS EC2, GCP Compute Engine, Azure VMs, DigitalOcean Droplets, Linode instances, OVH bare metal/VPS/Public Cloud, Contabo VPS, Hivelocity devices, Nutanix VMs, plus manually-registered on-prem hosts
 - **Managed Databases** — AWS RDS, GCP Cloud SQL, Azure Database, DigitalOcean Managed DBs, Linode Database Clusters
 - **Kubernetes Clusters** — AWS EKS, GCP GKE, Azure AKS, DigitalOcean DOKS, Linode LKE
 - **Block Storage** — AWS EBS, Azure Managed Disks, GCP Persistent Disks, DigitalOcean Volumes, Linode Volumes, Nutanix volume groups and VM disks
@@ -77,8 +77,18 @@ Per-server network topology viewer showing connected cloud resources (VPCs, secu
 ### IAM / Access Control
 
 - Per-user and per-group permissions across every feature area, with a live-computed super-admin bypass
-- JWT auth with 14-day remember-me tokens, TOTP-based MFA
+- Browser sessions use an HttpOnly, SameSite=Strict cookie: 8 hours by default, 400 days with remember-me. API clients can send the same JWT as a Bearer token
+- TOTP-based MFA
+- LDAP / Active Directory sign-in (see [LDAP](#ldap))
 - First-run `/setup` wizard creates the initial administrator — no hardcoded default credentials
+
+### LDAP
+
+Off by default. Configure and test it under **Settings** (needs the `settings:admin` and `users:admin` permissions). The bind password is stored encrypted.
+
+- Map LDAP group DNs to IAM groups on **Users & groups**, Groups tab. Mapped memberships refresh on every LDAP login; manual memberships are not touched
+- If the directory is unreachable, a user who signed in before can use the cached password hash for 72 hours by default (0 to 720, `0` disables)
+- LDAP never takes over a local account. Admins can switch a user between local and LDAP
 
 ### Operational Tooling
 
@@ -95,7 +105,7 @@ Per-server network topology viewer showing connected cloud resources (VPCs, secu
 | Layer | Technology |
 |:------|:-----------|
 | Backend | FastAPI, SQLAlchemy 2.x, PostgreSQL 16 |
-| Auth | JWT (python-jose), bcrypt/passlib, TOTP MFA (pyotp) |
+| Auth | JWT (PyJWT), bcrypt/passlib, LDAP (ldap3), TOTP MFA (pyotp) |
 | Scheduling | APScheduler, croniter |
 | SSH | paramiko |
 | Rate limiting | slowapi |
@@ -203,7 +213,7 @@ bun run dev
 This app has no default username/password. The first time it starts with no admin user in the database:
 
 1. Visiting `/login` automatically redirects to `/setup`.
-2. `/setup` lets you create the first administrator account (username, full name, password).
+2. `/setup` lets you create the first administrator account (username, full name, password of at least 10 characters).
 3. Once that account exists, `/setup` becomes permanently unreachable — both the UI (redirects to `/login`) and the API (`POST /api/setup/bootstrap` returns `409` if an admin already exists).
 
 ---
@@ -221,12 +231,12 @@ cp backend/.env.example .env
 | `POSTGRES_PASSWORD` | Yes | PostgreSQL password — read at container boot, before the app can start |
 | `DATABASE_URL` | Yes (local/no-Docker only) | Full PostgreSQL connection string |
 | `SECRET_KEY` | **Yes in prod** | JWT signing secret — generate with `python -c "import secrets; print(secrets.token_urlsafe(32))"` |
-| `CREDENTIAL_ENCRYPTION_KEY` | **Yes in prod** | Fernet key encrypting stored provider/SSH credentials at rest — generate with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` |
+| `CREDENTIAL_ENCRYPTION_KEY` | **Yes in prod** | Fernet key encrypting stored provider/SSH credentials and the LDAP bind password at rest — generate with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` |
 | `API_KEY_PEPPER` | **Yes to use the Public API** | HMAC key for hashing public API tokens — generate with `python -c "import secrets; print(secrets.token_urlsafe(32))"`; without it, creating/rotating an API key fails |
 | `AUTO_SEED_ADMIN` / `ADMIN_USERNAME` / `ADMIN_PASSWORD` | No | Optional non-interactive admin seed, used only when `AUTO_SEED_ADMIN=true` — the normal path is the `/setup` wizard above |
 | `SSH_KNOWN_HOSTS` | No | File that stores trusted SSH host keys. Docker Compose sets it to a persistent volume |
-| `ALLOWED_ORIGINS` | No | Comma-separated CORS origins for the frontend |
-| `VITE_API_URL` | No | Leave empty in most deployments — the frontend derives the backend host/port from the page it's served from |
+| `ALLOWED_ORIGINS` | No | Comma-separated frontend origins for CORS and WebSocket. The default is localhost only, so add your own origin for remote access |
+| `VITE_API_URL` | No | Leave empty in most deployments — the frontend derives the backend host/port from the page it's served from. The session cookie is SameSite=Strict, so an API on a different site cannot sign users in |
 
 > `SECRET_KEY` and `CREDENTIAL_ENCRYPTION_KEY` cannot be set from within the app itself — both are read once at process startup, before any HTTP route (including `/setup`) can be served.
 
@@ -234,7 +244,7 @@ cp backend/.env.example .env
 
 ## Cloud Provider Setup
 
-Add credentials via **Cloud Providers → Add Credential** in the UI. Fields vary per provider; see the in-app form for the exact set required (access keys, service account JSON, subscription IDs, API tokens, etc.) for AWS, GCP, Azure, DigitalOcean, Linode, OVH Cloud, Contabo, and Nutanix. DNS providers (currently Cloudflare) are configured separately under **DNS Providers**, keeping DNS credentials isolated from compute-sync credentials.
+Add credentials via **Cloud providers → Add credential** in the UI. Fields vary per provider; see the in-app form for the exact set required (access keys, service account JSON, subscription IDs, API tokens, etc.) for AWS, GCP, Azure, DigitalOcean, Linode, OVH Cloud, Contabo, Hivelocity, and Nutanix. DNS providers (currently Cloudflare) are configured separately under **DNS providers**, keeping DNS credentials isolated from compute-sync credentials.
 
 ### Nutanix
 
@@ -252,7 +262,7 @@ Servers and block storage sync through the Prism v3 API. Object stores use the O
 
 A read/write REST API under `/public/v1`, separate from the browser-session JWT auth, for scripting against inventory data or wiring it into CI.
 
-- **API keys** — create, rotate, and revoke under **Access → API Keys**. A key is stamped with its creator's current permissions at creation time; every request re-checks `key scopes ∩ owner's live IAM permissions`, so revoking a permission from the owner immediately narrows every key they hold, without editing the key itself.
+- **API keys** — create, rotate, and revoke under **Access → API keys**. A key is stamped with its creator's current permissions at creation time; every request re-checks `key scopes ∩ owner's live IAM permissions`, so revoking a permission from the owner immediately narrows every key they hold, without editing the key itself.
 - **Auth** — `Authorization: Bearer si_live_...`, no JWT involved.
 - **Coverage** — servers, IP inventory, databases, kubernetes, block storage, discovery jobs/run-once, sync trigger, per-server resource map.
 - **MCP server** — a standalone MCP server (`mcp-server/`, stdio transport) wraps the public API as tools, so an MCP-aware assistant can list servers, trigger a sync, or run discovery directly. Packaged as a Claude Code plugin (`plugins/server-inventory-mcp/`) with a bundled setup skill and a `/server-inventory-mcp:server-inventory-setup` guided-setup command — see `mcp-server/README.md` for standalone use.
@@ -270,9 +280,11 @@ server-inventory/
 │   │   ├── providers/           # Cloud provider sync implementations
 │   │   ├── routers/             # FastAPI routers — servers, sync, databases,
 │   │   │                        #   kubernetes, discovery, domains, iam, branding, ...
-│   │   ├── auth.py              # JWT auth, password hashing, role guards
+│   │   ├── auth.py              # JWT + session cookie, password hashing, role guards
+│   │   ├── crypto.py            # Fernet encryption for stored secrets
 │   │   ├── database.py          # SQLAlchemy engine + session factory
 │   │   ├── discovery_service.py # On-prem SSH discovery + identity resolution
+│   │   ├── ldap_auth.py         # LDAP sign-in and group sync
 │   │   ├── main.py              # FastAPI app, lifespan, WebSocket endpoint
 │   │   ├── models.py            # SQLAlchemy ORM models
 │   │   ├── permissions.py       # IAM feature/action catalog
@@ -301,6 +313,8 @@ server-inventory/
 │   │       ├── _app.policies.tsx
 │   │       └── ...
 │   └── Dockerfile
+├── mcp-server/                  # MCP server for the public API
+├── plugins/                     # Claude Code plugin
 ├── docker-compose.yml
 └── LICENSE
 ```
@@ -354,6 +368,8 @@ DATABASE_URL=postgresql://user:pass@localhost:5432/inventory_test python -m pyte
 | `test_cron_dns.py` | Cron jobs sync DNS records |
 | `test_domain_delete.py` | Deleting a DNS credential removes its records |
 | `test_object_storage_users.py` | Object store users |
+| `test_ldap.py` | LDAP sign-in, group mapping, IAM interaction |
+| `test_session_cookie.py` | Cookie sessions, CSRF header, logout, upload magic bytes |
 
 The frontend type check runs as part of `bun run build`.
 
@@ -368,7 +384,8 @@ graph LR
     API --> Scheduler[APScheduler]
     API --> DB[(PostgreSQL 16)]
     Scheduler --> API
-    API -- cloud provider APIs --> Cloud[AWS / GCP / Azure / DO / Linode / OVH / Nutanix]
+    API -- cloud provider APIs --> Cloud[AWS / GCP / Azure / DO / Linode / OVH / Contabo / Hivelocity / Nutanix]
+    API -- LDAP --> Directory[LDAP / AD]
     API -- SSH --> OnPrem[On-Prem Hosts]
 ```
 
@@ -384,6 +401,9 @@ graph LR
 | `SSHCredential` | SSH key/password credentials for on-prem hosts |
 | `DiscoveryNetwork` / `DiscoveryJob` / `DiscoveryResult` | On-prem CIDR scan definitions and run history |
 | `User` / `Group` | Auth users and groups with per-feature/action permissions |
+| `LdapConfig` / `LdapGroupMapping` | Directory settings and LDAP group to IAM group mappings |
+| `ApiKey` / `ApiKeyAuditLog` | Public API keys and their request history |
+| `ServerGroup` / `DnsRecord` / `EventLog` | Server groups, DNS inventory, audit trail |
 | `CronJob` | Scheduled sync jobs |
 | `AppSetting` | Key-value app settings (SSH port, sync timeout, branding assets) |
 
@@ -393,7 +413,9 @@ graph LR
 
 - Provider credential secrets (passwords, API keys, tokens) are encrypted at rest with a Fernet key (`CREDENTIAL_ENCRYPTION_KEY`) separate from the database itself — a DB dump alone does not expose them
 - Credential values are masked by default in the UI; reveal/copy actions are permission-gated
-- Uploaded branding assets accept raster images and GIF only — SVG is rejected to avoid stored XSS via inline script execution
+- Uploaded branding assets accept raster images and GIF only — file contents are checked against the declared type, and SVG is rejected to avoid stored XSS via inline script execution
+- Cookie-authenticated writes require an `X-Requested-With` header (CSRF protection); Bearer clients do not. `POST /api/auth/logout` clears the cookie
+- The API sends Content-Security-Policy and other security headers, plus HSTS on HTTPS requests
 - Enable MFA on admin accounts via **Settings → Two-factor authentication**
 - Production deployments must terminate TLS in front of the app — do not expose the backend's plain HTTP port directly to the internet
 - Never commit `.env` files or real credentials

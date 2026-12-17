@@ -7,7 +7,7 @@ from app.ws_manager import manager
 
 def test_partial_failure_makes_one_resolved_warning(monkeypatch):
     Base.metadata.create_all(bind=engine)
-    monkeypatch.setattr(sync, "_fetch_provider_servers", lambda *a: ([], ["vps/x: boom"]))
+    monkeypatch.setattr(sync, "_fetch_provider_servers", lambda *a: ([], ["vps/x: boom"], None))
     db = SessionLocal()
     db.query(models.EventLog).filter(models.EventLog.resource == "warn-test").delete()
     db.commit()

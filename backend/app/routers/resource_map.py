@@ -30,6 +30,14 @@ def _cache_set(key: str, value: dict) -> None:
         return
     _cache[key] = (time.monotonic() + _CACHE_TTL, value)
 
+def invalidate_cache(key: str | None = None) -> None:
+    """Drop one cached map, or all when key is None (single worker, so in-process is enough)."""
+    if key is None:
+        _cache.clear()
+    else:
+        _cache.pop(key, None)
+
+
 router = APIRouter(prefix="/api/resource-map", tags=["resource-map"])
 
 _IN_VPC = "in VPC"
@@ -1940,9 +1948,9 @@ def server_map_payload(db: Session, server: models.Server) -> dict:
 # ── endpoints ─────────────────────────────────────────────────────────────────
 
 @router.get("/server/{server_id}", responses={404: {"description": "Not found"}})
-def server_resource_map(server_id: int, db: Annotated[Session, Depends(get_db)], _: Annotated[models.User, Depends(require_perm("resource-map", "read"))]):
+def server_resource_map(server_id: int, db: Annotated[Session, Depends(get_db)], _: Annotated[models.User, Depends(require_perm("resource-map", "read"))], refresh: bool = False):
     key = f"server:{server_id}"
-    if cached := _cache_get(key):
+    if not refresh and (cached := _cache_get(key)):
         return cached
     server = db.query(models.Server).filter(models.Server.id == server_id).first()
     if not server:

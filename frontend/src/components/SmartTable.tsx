@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef } from "react";
+import { Fragment, type ReactNode, useEffect, useRef } from "react";
 import { Card, EmptyState } from "@/components/ui-bits";
 import { SmartPagination } from "@/components/SmartPagination";
 import { useAdaptivePageSize } from "@/hooks/useAdaptivePageSize";
@@ -37,6 +37,7 @@ export function SmartTable<T>({
   empty,
   rowClassName,
   onRowClick,
+  renderExpandedRow,
 }: Readonly<{
   columns: SmartTableColumn<T>[];
   rows: T[];
@@ -51,10 +52,10 @@ export function SmartTable<T>({
   empty?: ReactNode;
   rowClassName?: (row: T) => string;
   onRowClick?: (row: T) => void;
+  renderExpandedRow?: (row: T) => ReactNode;
 }>) {
   const bodyRef = useRef<HTMLDivElement>(null);
   const pageSize = useAdaptivePageSize({ bodyRef });
-
   useEffect(() => {
     onPageSizeChange?.(pageSize);
   }, [pageSize, onPageSizeChange]);
@@ -82,19 +83,28 @@ export function SmartTable<T>({
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {visibleRows.map((row) => (
-              <tr
-                key={rowKey(row)}
-                onClick={onRowClick ? () => onRowClick(row) : undefined}
-                className={`${onRowClick ? "cursor-pointer hover:bg-muted/40 transition-colors" : ""} ${rowClassName?.(row) ?? ""}`}
-              >
-                {columns.map((c) => (
-                  <td key={c.key} className={`px-3 py-2.5 ${c.className ?? ""}`}>
-                    {c.render(row)}
-                  </td>
-                ))}
-              </tr>
-            ))}
+            {visibleRows.map((row) => {
+              const expanded = renderExpandedRow?.(row);
+              return (
+                <Fragment key={rowKey(row)}>
+                  <tr
+                    onClick={onRowClick ? () => onRowClick(row) : undefined}
+                    className={`${onRowClick ? "cursor-pointer hover:bg-muted/40 transition-colors" : ""} ${rowClassName?.(row) ?? ""}`}
+                  >
+                    {columns.map((c) => (
+                      <td key={c.key} className={`px-3 py-2.5 ${c.className ?? ""}`}>
+                        {c.render(row)}
+                      </td>
+                    ))}
+                  </tr>
+                  {expanded != null && (
+                    <tr>
+                      <td colSpan={columns.length}>{expanded}</td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
             {!isLoading && !error && visibleRows.length === 0 && (
               <tr>
                 <td colSpan={columns.length}>

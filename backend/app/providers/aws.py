@@ -1,5 +1,6 @@
 from typing import Any
-from .base import CloudProvider
+from .base import CloudProvider, ServerNotFoundError
+from ..snapshots import SnapshotFetch, VmSnapshot, snapshot_failure
 
 STATUS_MAP = {
     "running": "running",
@@ -43,12 +44,14 @@ class AWSProvider(CloudProvider):
 
     def _aws_client(self, service_name: str, region: str):
         import boto3
+        from botocore.config import Config
 
         return boto3.client(
             service_name,
             region_name=region,
             aws_access_key_id=self.config.get("access_key_id"),
             aws_secret_access_key=self.config.get("secret_access_key"),
+            config=Config(connect_timeout=10, read_timeout=30, retries={"max_attempts": 2}),
         )
 
     @staticmethod
@@ -103,19 +106,90 @@ class AWSProvider(CloudProvider):
         image_ids = {i["ImageId"] for i in instances if i.get("ImageId")}
         images_by_id = self._aws_describe_images(ec2, image_ids)
 
-        return [self._aws_instance_to_server(i, region, images_by_id) for i in instances]
+        return [self._aws_instance_to_server(i, region, images_by_id) for i in instances if i.get("State", {}).get("Name") != "terminated"]
 
     def fetch_servers(self) -> list[dict[str, Any]]:
+        self.server_inventory_complete = False
         try:
             import boto3  # noqa: F401
         except ImportError:
             raise RuntimeError("boto3 not installed. Run: pip install boto3")
 
         servers = []
-        for region in self._aws_regions():
+        self.server_inventory_regions = tuple(self._aws_regions())
+        for region in self.server_inventory_regions:
             ec2 = self._aws_client("ec2", region)
             servers.extend(self._aws_fetch_region_servers(ec2, region))
+        self.server_inventory_complete = True
         return servers
+
+    def fetch_server(self, server):
+        from botocore.exceptions import ClientError
+
+        if not server.get("region"):
+            raise ValueError("Missing instance region")
+        ec2 = self._aws_client("ec2", server["region"])
+        try:
+            data = ec2.describe_instances(InstanceIds=[server["cloud_id"]])
+        except ClientError as exc:
+            if exc.response.get("Error", {}).get("Code") == "InvalidInstanceID.NotFound":
+                raise ServerNotFoundError("Server no longer exists") from exc
+            raise
+        instances = [i for r in data.get("Reservations", []) for i in r.get("Instances", [])]
+        if not instances or instances[0].get("State", {}).get("Name") == "terminated":
+            raise ServerNotFoundError("Server no longer exists")
+        if len(instances) != 1:
+            raise ValueError("Expected exactly one instance")
+        instance = instances[0]
+        images = self._aws_describe_images(ec2, {instance["ImageId"]}) if instance.get("ImageId") else {}
+        return self._aws_instance_to_server(instance, server["region"], images)
+
+    def fetch_server_snapshots(self, servers, stop_event, *, targeted=False):
+        regions = {}
+        for server in servers:
+            regions.setdefault(server.get("region"), []).append(server)
+        results = {}
+        for region, regional in regions.items():
+            if stop_event.is_set():
+                break
+            ids = {s["cloud_id"] for s in regional}
+            try:
+                if not region:
+                    raise ValueError("Missing instance region")
+                ec2 = self._aws_client("ec2", region)
+                disks = {}
+                found = {}
+                instance_filter = {"InstanceIds": sorted(ids)} if targeted else {}
+                for page in ec2.get_paginator("describe_instances").paginate(**instance_filter):
+                    if stop_event.is_set():
+                        break
+                    for reservation in page.get("Reservations", []):
+                        for instance in reservation.get("Instances", []):
+                            vm_id = instance["InstanceId"]
+                            if vm_id not in ids:
+                                continue
+                            found[vm_id] = SnapshotFetch()
+                            for disk in instance.get("BlockDeviceMappings", []):
+                                volume_id = (disk.get("Ebs") or {}).get("VolumeId")
+                                if volume_id:
+                                    disks.setdefault(volume_id, []).append((vm_id, disk.get("DeviceName")))
+                if disks and not stop_event.is_set():
+                    snapshot_filter = {"Filters": [{"Name": "volume-id", "Values": sorted(disks)}]} if targeted else {}
+                    for page in ec2.get_paginator("describe_snapshots").paginate(OwnerIds=["self"], **snapshot_filter):
+                        if stop_event.is_set():
+                            break
+                        for snap in page.get("Snapshots", []):
+                            for vm_id, disk_name in disks.get(snap.get("VolumeId"), []):
+                                _, name = _aws_tags_and_name(snap.get("Tags", []))
+                                found[vm_id].items.append(VmSnapshot(
+                                    id=snap["SnapshotId"], name=name or snap["SnapshotId"], kind="disk",
+                                    status=snap.get("State") or "unknown", created_at=snap.get("StartTime"),
+                                    size_gb=snap.get("VolumeSize"), source_disk_id=snap["VolumeId"], source_disk_name=disk_name,
+                                ))
+                results.update({vm: found.get(vm, snapshot_failure()) for vm in ids})
+            except Exception as exc:
+                results.update({vm: snapshot_failure(exc) for vm in ids})
+        return results
 
     def fetch_databases(self) -> list[dict[str, Any]]:
         import boto3

@@ -1,7 +1,10 @@
 import ipaddress
+import logging
 from typing import Any
-from .base import CloudProvider
+from .base import CloudProvider, server_response
+from ..snapshots import SnapshotFetch, VmSnapshot, snapshot_failure
 
+logger = logging.getLogger(__name__)
 POWER_MAP = {"ON": "running", "OFF": "stopped"}
 PAGE = 200
 PAGE_WORKERS = 6  # Prism builds each page slowly (~3s); overlap them, but stay gentle on it
@@ -102,14 +105,23 @@ class NutanixProvider(CloudProvider):
             return resp.json()
 
         first = page(0)
-        yield from first.get("entities", [])
-        total = (first.get("metadata") or {}).get("total_matches", 0)
+        rows = first["entities"]
+        total = first["metadata"]["total_matches"]
+        if not isinstance(rows, list) or not isinstance(total, int) or total < 0:
+            raise ValueError("Invalid Nutanix inventory response")
+        yield from rows
+        received = len(rows)
         offsets = range(PAGE, total, PAGE)
-        if not offsets:
-            return
-        with ThreadPoolExecutor(max_workers=PAGE_WORKERS) as ex:
-            for data in ex.map(page, offsets):  # map keeps page order
-                yield from data.get("entities", [])
+        if offsets:
+            with ThreadPoolExecutor(max_workers=PAGE_WORKERS) as ex:
+                for data in ex.map(page, offsets):  # map keeps page order
+                    rows = data["entities"]
+                    if not isinstance(rows, list):
+                        raise ValueError("Invalid Nutanix inventory page")
+                    received += len(rows)
+                    yield from rows
+        if received != total:
+            self.warnings.append("Nutanix inventory changed during pagination; deletion cleanup skipped")
 
     def fetch_block_storages(self) -> list[dict[str, Any]]:
         out = []
@@ -183,7 +195,17 @@ class NutanixProvider(CloudProvider):
                 **kw,
             )
             r.raise_for_status()
-            g = (r.json().get("group_results") or [{}])[0]
+            body = r.json()
+            groups = body.get("group_results")
+            if not isinstance(groups, list) or (not groups and body.get("filtered_entity_count") != 0):
+                self.warnings.append("Controller VM inventory unavailable; deletion cleanup skipped")
+                return out
+            if not groups:
+                return out
+            g = groups[0]
+            if "total_entity_count" not in g:
+                self.warnings.append("Controller VM inventory incomplete; deletion cleanup skipped")
+                return out
             rows = g.get("entity_results") or []
             for e in rows:
                 d = {a["name"]: [v for x in a.get("values") or [] for v in x.get("values") or []] for a in e.get("data") or []}
@@ -209,59 +231,142 @@ class NutanixProvider(CloudProvider):
                 })
             offset += len(rows)
             if not rows or offset >= g.get("total_entity_count", 0):
+                if offset < g.get("total_entity_count", 0):
+                    self.warnings.append("Controller VM inventory incomplete; deletion cleanup skipped")
                 return out
 
+    def fetch_server(self, server):
+        import requests
+        from urllib.parse import quote
+
+        if (server.get("extra") or {}).get("is_cvm"):
+            raise NotImplementedError("Per-server cloud sync is unavailable for controller VMs")
+        base, kw = self._conn()
+        resp = requests.get(f"{base}/api/nutanix/v3/vms/{quote(server['cloud_id'], safe='')}", **kw)
+        return self._vm_to_server(server_response(resp))
+
+    def fetch_server_snapshots(self, servers, stop_event, *, targeted=False):
+        results = {s["cloud_id"]: SnapshotFetch(state="unsupported" if (s.get("extra") or {}).get("is_cvm") else "ready") for s in servers}
+        if stop_event.is_set() or not any(r.state == "ready" for r in results.values()):
+            return results
+        if targeted:
+            return {s["cloud_id"]: self._vm_recovery_points(s, stop_event) for s in servers}
+        warnings_before = len(self.warnings)
+        try:
+            for ent in self._entities("vm_recovery_point", "vm_recovery_points"):
+                if stop_event.is_set():
+                    break
+                spec, status = ent.get("spec") or {}, ent.get("status") or {}
+                resources = spec.get("resources") or {}
+                vm_id = (resources.get("parent_vm_reference") or {}).get("uuid")
+                if vm_id not in results or results[vm_id].state != "ready":
+                    continue
+                sid = ent["metadata"]["uuid"]
+                results[vm_id].items.append(VmSnapshot(
+                    id=sid, name=spec.get("name") or status.get("name") or sid, kind="vm",
+                    status=status.get("state") or "unknown", created_at=(status.get("resources") or {}).get("creation_time"),
+                ))
+        except Exception as exc:
+            results = {vm: snapshot_failure(exc) if r.state == "ready" else r for vm, r in results.items()}
+        if len(self.warnings) != warnings_before:
+            logger.warning("Nutanix recovery points rejected: %s", "; ".join(self.warnings[warnings_before:]))
+            return {vm: snapshot_failure() if r.state == "ready" else r for vm, r in results.items()}
+        return results
+
+    def _vm_recovery_points(self, server, stop_event):
+        import requests
+
+        vm_id = server["cloud_id"]
+        try:
+            if "'" in vm_id:
+                raise ValueError("Invalid VM identity")
+            base, kw = self._conn()
+            items, page, seen = [], 0, 0
+            while not stop_event.is_set():
+                resp = requests.get(
+                    f"{base}/api/dataprotection/v4.0/config/recovery-points",
+                    params={"$filter": f"vmRecoveryPoints/any(v:v/vmExtId eq '{vm_id}')", "$page": page, "$limit": 100},
+                    **kw,
+                )
+                resp.raise_for_status()
+                body = resp.json()
+                rows = body["data"]
+                if not isinstance(rows, list):
+                    raise ValueError("Unexpected recovery-point response")
+                for point in rows:
+                    for vm_point in point.get("vmRecoveryPoints") or []:
+                        if vm_point.get("vmExtId") == vm_id:
+                            sid = vm_point.get("extId") or point["extId"]
+                            items.append(VmSnapshot(
+                                id=sid, name=point.get("name") or sid, kind="vm",
+                                status=point.get("status") or "unknown", created_at=point.get("creationTime"),
+                            ))
+                seen += len(rows)
+                total = (body.get("metadata") or {}).get("totalAvailableResults")
+                if not rows or (total is not None and seen >= total) or (total is None and len(rows) < 100):
+                    break
+                page += 1
+            return SnapshotFetch(items=items)
+        except Exception as exc:
+            return snapshot_failure(exc)
+
+    @staticmethod
+    def _vm_to_server(ent) -> dict[str, Any]:
+        meta = ent.get("metadata") or {}
+        status = ent.get("status") or {}
+        res = status.get("resources") or {}
+        ips = [
+            ep["ip"]
+            for nic in res.get("nic_list") or []
+            for ep in nic.get("ip_endpoint_list") or []
+            if ep.get("ip")
+        ]
+        private = next((i for i in ips if ipaddress.ip_address(i).is_private), None)
+        public = next((i for i in ips if not ipaddress.ip_address(i).is_private), None)
+        vcpu = (res.get("num_sockets") or 0) * (res.get("num_vcpus_per_socket") or 0)
+        mem_mib = res.get("memory_size_mib")
+        disk_mib = sum(
+            d.get("disk_size_mib") or 0
+            for d in res.get("disk_list") or []
+            if (d.get("device_properties") or {}).get("device_type") == "DISK"
+        )
+        return {
+            "cloud_id": meta["uuid"],
+            "name": status.get("name") or meta["uuid"],
+            "provider": "nutanix",
+            "region": (status.get("cluster_reference") or {}).get("name"),
+            "instance_type": None,
+            "status": POWER_MAP.get(res.get("power_state", ""), "unknown"),
+            "public_ip": public,
+            "private_ip": private,
+            "vcpu": vcpu or None,
+            "memory_gb": round(mem_mib / 1024, 1) if mem_mib else None,
+            "storage_gb": round(disk_mib / 1024, 1) if disk_mib else None,
+            "os": None,
+            "tags": meta.get("categories") or {},
+            "extra": {
+                "cluster_uuid": (status.get("cluster_reference") or {}).get("uuid"),
+                "host": (res.get("host_reference") or {}).get("name"),
+                "all_ips": ips,
+                "nics": [
+                    {
+                        "mac": nic.get("mac_address"),
+                        "ips": [ep["ip"] for ep in nic.get("ip_endpoint_list") or [] if ep.get("ip")],
+                        "subnet": (nic.get("subnet_reference") or {}).get("name"),
+                        "type": nic.get("nic_type"),
+                        "connected": nic.get("is_connected"),
+                    }
+                    for nic in res.get("nic_list") or []
+                ],
+            },
+        }
+
     def fetch_servers(self) -> list[dict[str, Any]]:
+        self.server_inventory_complete = False
         servers: list[dict[str, Any]] = []
         for ent in self._entities("vm", "vms"):
-            meta = ent.get("metadata") or {}
-            status = ent.get("status") or {}
-            res = status.get("resources") or {}
-            ips = [
-                ep["ip"]
-                for nic in res.get("nic_list") or []
-                for ep in nic.get("ip_endpoint_list") or []
-                if ep.get("ip")
-            ]
-            private = next((i for i in ips if ipaddress.ip_address(i).is_private), None)
-            public = next((i for i in ips if not ipaddress.ip_address(i).is_private), None)
-            vcpu = (res.get("num_sockets") or 0) * (res.get("num_vcpus_per_socket") or 0)
-            mem_mib = res.get("memory_size_mib")
-            disk_mib = sum(
-                d.get("disk_size_mib") or 0
-                for d in res.get("disk_list") or []
-                if (d.get("device_properties") or {}).get("device_type") == "DISK"
-            )
-            servers.append({
-                "cloud_id": meta["uuid"],
-                "name": status.get("name") or meta["uuid"],
-                "provider": "nutanix",
-                "region": (status.get("cluster_reference") or {}).get("name"),
-                "instance_type": None,
-                "status": POWER_MAP.get(res.get("power_state", ""), "unknown"),
-                "public_ip": public,
-                "private_ip": private,
-                "vcpu": vcpu or None,
-                "memory_gb": round(mem_mib / 1024, 1) if mem_mib else None,
-                "storage_gb": round(disk_mib / 1024, 1) if disk_mib else None,
-                "os": None,
-                "tags": meta.get("categories") or {},
-                "extra": {
-                    "cluster_uuid": (status.get("cluster_reference") or {}).get("uuid"),
-                    "host": (res.get("host_reference") or {}).get("name"),
-                    "all_ips": ips,
-                    "nics": [
-                        {
-                            "mac": nic.get("mac_address"),
-                            "ips": [ep["ip"] for ep in nic.get("ip_endpoint_list") or [] if ep.get("ip")],
-                            "subnet": (nic.get("subnet_reference") or {}).get("name"),
-                            "type": nic.get("nic_type"),
-                            "connected": nic.get("is_connected"),
-                        }
-                        for nic in res.get("nic_list") or []
-                    ],
-                },
-            })
+            servers.append(self._vm_to_server(ent))
 
         servers.extend(self._cvms())
+        self.server_inventory_complete = True
         return servers

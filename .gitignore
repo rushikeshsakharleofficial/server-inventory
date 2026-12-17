@@ -60,3 +60,14 @@ frontend/**/*.test.ts
 frontend/**/*.test.tsx
 
 .ssh_known_hosts
+
+<!-- economizer:begin -->
+.economizer/bin/
+.economizer/state/
+.economizer/logs/
+.economizer/backups/
+.economizer/handoffs/
+.economizer/HANDOFF.md
+.code-review-graph/
+graphify-out/
+<!-- economizer:end -->

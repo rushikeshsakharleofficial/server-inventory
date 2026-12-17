@@ -178,6 +178,26 @@ export interface Page<T> {
   items: T[];
 }
 
+export interface VmSnapshot {
+  id: string;
+  name: string;
+  kind: "vm" | "disk";
+  status: string;
+  created_at: string | null;
+  size_gb: number | null;
+  source_disk_id: string | null;
+  source_disk_name: string | null;
+}
+
+export interface SnapshotInventory {
+  state: "not_synced" | "ready" | "unsupported" | "error";
+  source_credential_id: number;
+  last_synced: string | null;
+  last_attempted_at: string | null;
+  error: string | null;
+  items: VmSnapshot[];
+}
+
 export interface Server {
   id: number;
   name: string;
@@ -193,7 +213,7 @@ export interface Server {
   storage_gb?: number | null;
   os?: string | null;
   tags?: Record<string, unknown>;
-  extra?: Record<string, unknown>;
+  extra?: Record<string, unknown> & { snapshot_inventory?: SnapshotInventory };
   datacenter?: string | null;
   hostname?: string | null;
   notes?: string | null;

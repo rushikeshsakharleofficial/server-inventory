@@ -1,5 +1,6 @@
 from typing import Any
-from .base import CloudProvider
+from .base import CloudProvider, server_response
+from ..snapshots import SnapshotFetch, VmSnapshot, snapshot_failure
 
 STATUS_MAP = {
     "active": "running",
@@ -14,9 +15,44 @@ class DigitalOceanProvider(CloudProvider):
     def provider_name(self) -> str:
         return "digitalocean"
 
+    @staticmethod
+    def _droplet_to_server(droplet) -> dict[str, Any]:
+        public_ip = None
+        private_ip = None
+        for net in droplet.get("networks", {}).get("v4", []):
+            if net["type"] == "public":
+                public_ip = net["ip_address"]
+            elif net["type"] == "private":
+                private_ip = net["ip_address"]
+
+        size = droplet.get("size", {})
+        return {
+            "cloud_id": str(droplet["id"]),
+            "name": droplet["name"],
+            "provider": "digitalocean",
+            "region": droplet.get("region", {}).get("slug"),
+            "instance_type": droplet.get("size_slug"),
+            "status": STATUS_MAP.get(droplet.get("status", ""), "unknown"),
+            "public_ip": public_ip,
+            "private_ip": private_ip,
+            "vcpu": size.get("vcpus"),
+            "memory_gb": round(size["memory"] / 1024, 1) if size.get("memory") else None,
+            "storage_gb": size.get("disk"),
+            "os": droplet.get("image", {}).get("slug", ""),
+            "tags": {tag: tag for tag in droplet.get("tags", [])},
+            "extra": {
+                "droplet_id": droplet["id"],
+                "created_at": droplet.get("created_at"),
+                "features": droplet.get("features", []),
+                "volume_ids": droplet.get("volume_ids", []),
+            },
+        }
+
     def fetch_servers(self) -> list[dict[str, Any]]:
         import requests
 
+        self.server_inventory_complete = False
+        expected = None
         token = self.config["api_token"]
         headers: dict[str, str | bytes] = {
             "Authorization": f"Bearer {token}",
@@ -32,42 +68,95 @@ class DigitalOceanProvider(CloudProvider):
             resp.raise_for_status()
             data = resp.json()
 
-            for droplet in data.get("droplets", []):
-                public_ip = None
-                private_ip = None
-                for net in droplet.get("networks", {}).get("v4", []):
-                    if net["type"] == "public":
-                        public_ip = net["ip_address"]
-                    elif net["type"] == "private":
-                        private_ip = net["ip_address"]
-
-                size = droplet.get("size", {})
-                servers.append({
-                    "cloud_id": str(droplet["id"]),
-                    "name": droplet["name"],
-                    "provider": "digitalocean",
-                    "region": droplet.get("region", {}).get("slug"),
-                    "instance_type": droplet.get("size_slug"),
-                    "status": STATUS_MAP.get(droplet.get("status", ""), "unknown"),
-                    "public_ip": public_ip,
-                    "private_ip": private_ip,
-                    "vcpu": size.get("vcpus"),
-                    "memory_gb": round(size["memory"] / 1024, 1) if size.get("memory") else None,
-                    "storage_gb": size.get("disk"),
-                    "os": droplet.get("image", {}).get("slug", ""),
-                    "tags": {tag: tag for tag in droplet.get("tags", [])},
-                    "extra": {
-                        "droplet_id": droplet["id"],
-                        "created_at": droplet.get("created_at"),
-                        "features": droplet.get("features", []),
-                    },
-                })
+            if expected is None:
+                expected = (data.get("meta") or {}).get("total")
+            for droplet in data["droplets"]:
+                servers.append(self._droplet_to_server(droplet))
 
             next_url = data.get("links", {}).get("pages", {}).get("next")
             url = next_url
             params = {}
 
+        self.server_inventory_complete = expected is not None and len(servers) == expected
         return servers
+
+    def fetch_server(self, server):
+        import requests
+
+        resp = requests.get(
+            f"https://api.digitalocean.com/v2/droplets/{int(server['cloud_id'])}",
+            headers={"Authorization": f"Bearer {self.config['api_token']}"}, timeout=30,
+        )
+        return self._droplet_to_server(server_response(resp)["droplet"])
+
+    def fetch_server_snapshots(self, servers, stop_event, *, targeted=False):
+        import requests
+
+        if stop_event.is_set():
+            return {}
+        results = {s["cloud_id"]: SnapshotFetch() for s in servers}
+        try:
+            headers = {"Authorization": f"Bearer {self.config['api_token']}"}
+
+            def entries(resource, path=None):
+                url = f"https://api.digitalocean.com/v2/{path or resource}"
+                params = {"per_page": 200}
+                while url and not stop_event.is_set():
+                    resp = requests.get(url, headers=headers, params=params, timeout=30)
+                    resp.raise_for_status()
+                    data = resp.json()
+                    yield from data[resource]
+                    url = data.get("links", {}).get("pages", {}).get("next")
+                    params = {}
+                    if url and not url.startswith("https://api.digitalocean.com/v2/"):
+                        raise ValueError("Unexpected snapshot pagination URL")
+
+            if targeted:
+                from urllib.parse import quote
+
+                for server in servers:
+                    vm_id = server["cloud_id"]
+                    for snap in entries("snapshots", f"droplets/{int(vm_id)}/snapshots"):
+                        results[vm_id].items.append(VmSnapshot(
+                            id=str(snap["id"]), name=snap.get("name") or str(snap["id"]), kind="vm",
+                            status="available", created_at=snap.get("created_at"), size_gb=snap.get("size_gigabytes"),
+                        ))
+                    extra = server.get("extra") or {}
+                    if "volume_ids" not in extra:
+                        extra = self.fetch_server(server)["extra"]
+                    for volume_id in extra["volume_ids"]:
+                        for snap in entries("snapshots", f"volumes/{quote(volume_id, safe='')}/snapshots"):
+                            results[vm_id].items.append(VmSnapshot(
+                                id=str(snap["id"]), name=snap.get("name") or str(snap["id"]), kind="disk",
+                                status="available", created_at=snap.get("created_at"), size_gb=snap.get("size_gigabytes"),
+                                source_disk_id=volume_id,
+                            ))
+                return results
+
+            volumes = {}
+            for snap in entries("snapshots"):
+                resource_id = str(snap.get("resource_id"))
+                if snap.get("resource_type") == "volume":
+                    volumes.setdefault(resource_id, []).append(snap)
+                elif resource_id in results and snap.get("resource_type") == "droplet":
+                    results[resource_id].items.append(VmSnapshot(
+                        id=str(snap["id"]), name=snap.get("name") or str(snap["id"]), kind="vm",
+                        status="available", created_at=snap.get("created_at"), size_gb=snap.get("size_gigabytes"),
+                    ))
+            if volumes:
+                for volume in entries("volumes"):
+                    for vm in volume.get("droplet_ids", []):
+                        if str(vm) not in results:
+                            continue
+                        for snap in volumes.get(volume["id"], []):
+                            results[str(vm)].items.append(VmSnapshot(
+                                id=str(snap["id"]), name=snap.get("name") or str(snap["id"]), kind="disk",
+                                status="available", created_at=snap.get("created_at"), size_gb=snap.get("size_gigabytes"),
+                                source_disk_id=volume["id"], source_disk_name=volume.get("name"),
+                            ))
+            return results
+        except Exception as exc:
+            return {vm: snapshot_failure(exc) for vm in results}
 
     def fetch_databases(self) -> list[dict[str, Any]]:
         import requests

@@ -9,6 +9,8 @@ import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 import { AdvancedFilter, emptyFilterState, type FilterState } from "@/components/advanced-filter";
 import { SmartTable, type SmartTableColumn } from "@/components/SmartTable";
+import { ServerSnapshotButton, ServerSnapshotTree } from "@/components/server-snapshots";
+import { ServerSyncButton } from "@/components/server-sync-button";
 
 function copyToClipboard(text: string): boolean {
   if (navigator.clipboard?.writeText) { navigator.clipboard.writeText(text); return true; }
@@ -245,6 +247,7 @@ function ServersPage() {
   const [editing, setEditing] = useState<Server | null>(null);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [sshInfoFor, setSshInfoFor] = useState<Server | null>(null);
+  const [expandedSnapshots, setExpandedSnapshots] = useState<Set<number>>(new Set());
   const offset = (page - 1) * pageSize;
 
   const providers = (fs.filters.provider as string[] | undefined) ?? [];
@@ -276,6 +279,11 @@ function ServersPage() {
     staleTime: 30_000,
   });
   const filterFields = buildServerFilterFields(stats, data?.items ?? []);
+  const { data: myPermissions } = useQuery({
+    queryKey: ["my-effective-permissions"],
+    queryFn: () => api<Record<string, string[]>>("/api/iam/me/effective"),
+    staleTime: 30_000,
+  });
 
   const sync = useMutation({
     mutationFn: () => api("/api/sync", { method: "POST" }),
@@ -393,6 +401,16 @@ function ServersPage() {
           {s.cloud_id && (
             <span className="text-[11px] text-muted-foreground font-mono">{s.cloud_id}</span>
           )}
+          <ServerSnapshotButton
+            server={s}
+            expanded={expandedSnapshots.has(s.id)}
+            onToggle={() => setExpandedSnapshots(previous => {
+              const next = new Set(previous);
+              if (next.has(s.id)) next.delete(s.id);
+              else next.add(s.id);
+              return next;
+            })}
+          />
         </div>
       ),
     },
@@ -436,6 +454,7 @@ function ServersPage() {
       className: "text-right",
       render: (s) => (
         <div className="inline-flex items-center gap-0.5">
+          {myPermissions?.servers?.includes("sync") && <ServerSyncButton server={s} />}
           {s.ssh_credential_id && (
             <button onClick={e => { e.stopPropagation(); setSshInfoFor(s); }} className="icon-btn" title="View SSH credential">
               <KeyRound className="size-3.5" />
@@ -546,6 +565,7 @@ function ServersPage() {
         onPageSizeChange={setPageSize}
         isLoading={isLoading}
         onRowClick={(s) => navigate({ to: "/server-detail/$id", params: { id: String(s.id) } })}
+        renderExpandedRow={(s) => expandedSnapshots.has(s.id) ? <ServerSnapshotTree server={s} /> : null}
         empty={
           <EmptyState
             title="No servers match"

@@ -94,6 +94,7 @@
  "POST /api/servers/bulk-assign-ssh": "write,admin",
  "POST /api/servers/ip-inventory/rdns/refresh": "write,admin",
  "POST /api/servers/{server_id}/ssh-sync": "write,admin",
+ "POST /api/servers/{server_id}/sync": "write,admin",
  "POST /api/servers/{server_id}/trust-host-key": "write,admin",
  "POST /api/setup/bootstrap": "public",
  "POST /api/ssh-credentials": "write,admin",

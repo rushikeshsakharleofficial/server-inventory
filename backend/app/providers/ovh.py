@@ -5,7 +5,8 @@ from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 from typing import Any, cast
 
-from .base import CloudProvider
+from .base import CloudProvider, ServerNotFoundError
+from ..snapshots import SnapshotFetch, VmSnapshot, snapshot_failure
 
 # Type alias used inside nested functions (must be module-level for mypy)
 _ServerDict = dict[str, Any]
@@ -194,9 +195,9 @@ class OVHProvider(CloudProvider):
         except Exception:
             return None
 
-    def _ovh_fetch_one_dedicated(self, client, name: str, errors: list[str]) -> dict[str, Any] | None:
+    def _ovh_fetch_one_dedicated(self, client, name: str, errors: list[str], *, raise_missing=False) -> dict[str, Any] | None:
         try:
-            s = client.get(f"/dedicated/server/{name}")
+            s = self._get_primary_server(client, f"/dedicated/server/{name}")
             status = self._ovh_dedicated_status(s.get("state", "unknown"), s.get("powerState", ""))
             public_ip = s.get("ip")
             os_name = _prettify_os(self._ovh_dedicated_detect_os(client, name, s))
@@ -220,6 +221,11 @@ class OVHProvider(CloudProvider):
                     "link_speed_mbps":   s.get("linkSpeed"),
                 },
             }
+        except ServerNotFoundError:
+            if raise_missing:
+                raise
+            errors.append(f"dedicated/{name}: server no longer exists")
+            return None
         except Exception as e:
             errors.append(f"dedicated/{name}: {e}")
             return None
@@ -228,6 +234,8 @@ class OVHProvider(CloudProvider):
         servers: list[dict[str, Any]] = []
         try:
             names: list[str] = client.get("/dedicated/server")
+            if not isinstance(names, list):
+                raise ValueError("Invalid dedicated server inventory")
             with ThreadPoolExecutor(max_workers=8) as pool:
                 for fut in as_completed(
                     {pool.submit(self._ovh_fetch_one_dedicated, client, n, errors): n for n in names}, timeout=120
@@ -264,9 +272,9 @@ class OVHProvider(CloudProvider):
             # not the full FQDN tried above — retry with that variant.
             return _ovh_get_distribution(client, vps_name)
 
-    def _ovh_fetch_one_vps(self, client, vps_name: str, errors: list[str]) -> dict[str, Any] | None:
+    def _ovh_fetch_one_vps(self, client, vps_name: str, errors: list[str], *, raise_missing=False) -> dict[str, Any] | None:
         try:
-            v   = client.get(f"/vps/{vps_name}")
+            v   = self._get_primary_server(client, f"/vps/{vps_name}")
             ips = client.get(f"/vps/{vps_name}/ips")
             public_ip, private_ip = self._ovh_vps_parse_ips(ips)
 
@@ -302,6 +310,11 @@ class OVHProvider(CloudProvider):
                     "model_ver":  model.get("version"),
                 },
             }
+        except ServerNotFoundError:
+            if raise_missing:
+                raise
+            errors.append(f"vps/{vps_name}: server no longer exists")
+            return None
         except Exception as e:
             errors.append(f"vps/{vps_name}: {e}")
             return None
@@ -310,6 +323,8 @@ class OVHProvider(CloudProvider):
         servers: list[dict[str, Any]] = []
         try:
             vps_names: list[str] = client.get("/vps")
+            if not isinstance(vps_names, list):
+                raise ValueError("Invalid VPS inventory")
             with ThreadPoolExecutor(max_workers=10) as pool:
                 for fut in as_completed(
                     {pool.submit(self._ovh_fetch_one_vps, client, n, errors): n for n in vps_names}, timeout=180
@@ -318,8 +333,7 @@ class OVHProvider(CloudProvider):
                     if r:
                         servers.append(r)
         except Exception as e:
-            if "404" not in str(e) and "ResourceNotFound" not in str(e):
-                errors.append(f"vps list: {e}")
+            errors.append(f"vps list: {e}")
         return servers
 
     @staticmethod
@@ -354,7 +368,9 @@ class OVHProvider(CloudProvider):
     def _ovh_fetch_one_cloud_project(self, client, project_id: str, errors: list[str]) -> list[dict[str, Any]]:
         results: list[dict[str, Any]] = []
         try:
-            instances = client.get(f"/cloud/project/{project_id}/instance") or []
+            instances = client.get(f"/cloud/project/{project_id}/instance")
+            if not isinstance(instances, list):
+                raise ValueError("Invalid cloud instance inventory")
             if not instances:
                 return results
             images_by_id: dict[str, dict] = {}
@@ -380,7 +396,8 @@ class OVHProvider(CloudProvider):
                 except Exception:
                     pass
             for inst in instances:
-                results.append(self._ovh_cloud_instance_dict(inst, project_id, images_by_id, flavors_by_id))
+                if inst.get("status") not in ("DELETED", "SOFT_DELETED"):
+                    results.append(self._ovh_cloud_instance_dict(inst, project_id, images_by_id, flavors_by_id))
         except Exception as e:
             errors.append(f"cloud/{project_id}: {e}")
         return results
@@ -389,6 +406,8 @@ class OVHProvider(CloudProvider):
         servers: list[dict[str, Any]] = []
         try:
             projects: list[str] = client.get("/cloud/project")
+            if not isinstance(projects, list):
+                raise ValueError("Invalid cloud project inventory")
             with ThreadPoolExecutor(max_workers=4) as cloud_pool:
                 for fut in as_completed(  # type: ignore[assignment]
                     [cloud_pool.submit(self._ovh_fetch_one_cloud_project, client, pid, errors) for pid in projects],
@@ -397,11 +416,81 @@ class OVHProvider(CloudProvider):
                     result_batch: list[dict[str, Any]] = fut.result()  # type: ignore[assignment]
                     servers.extend(result_batch)
         except Exception as e:
-            if "404" not in str(e):
-                errors.append(f"cloud list: {e}")
+            errors.append(f"cloud list: {e}")
         return servers
 
+    @staticmethod
+    def _get_primary_server(client, path):
+        import ovh
+
+        try:
+            return client.get(path)
+        except ovh.ResourceNotFoundError as exc:
+            raise ServerNotFoundError("Server no longer exists") from exc
+
+    def fetch_server(self, server):
+        from urllib.parse import quote
+
+        client, errors = self._ovh_connect(), []
+        cloud_id, extra = server["cloud_id"], server.get("extra") or {}
+        kind = extra.get("type")
+        if kind == "vps":
+            result = self._ovh_fetch_one_vps(client, cloud_id, errors, raise_missing=True)
+        elif kind == "dedicated":
+            result = self._ovh_fetch_one_dedicated(client, cloud_id, errors, raise_missing=True)
+        elif kind == "cloud" and extra.get("project_id"):
+            project = extra["project_id"]
+            inst = self._get_primary_server(client, f"/cloud/project/{quote(project, safe='')}/instance/{quote(cloud_id, safe='')}")
+            if inst.get("status") in ("DELETED", "SOFT_DELETED"):
+                raise ServerNotFoundError("Server no longer exists")
+            images, flavors = {}, {}
+            if inst.get("imageId") and not inst.get("image"):
+                images[inst["imageId"]] = client.get(f"/cloud/project/{quote(project, safe='')}/image/{quote(inst['imageId'], safe='')}")
+            if inst.get("flavorId") and not inst.get("flavor"):
+                flavors[inst["flavorId"]] = client.get(f"/cloud/project/{quote(project, safe='')}/flavor/{quote(inst['flavorId'], safe='')}")
+            result = self._ovh_cloud_instance_dict(inst, project, images, flavors)
+        else:
+            raise NotImplementedError("Unknown OVH resource type")
+        if result is None:
+            raise RuntimeError("Could not read OVH server")
+        return result
+
+    def fetch_server_snapshots(self, servers, stop_event, *, targeted=False):
+        from urllib.parse import quote
+        import ovh
+
+        if stop_event.is_set():
+            return {}
+        try:
+            client = self._ovh_connect()
+        except Exception as exc:
+            return {s["cloud_id"]: snapshot_failure(exc) for s in servers}
+        results = {}
+        for server in servers:
+            if stop_event.is_set():
+                break
+            vm_id, extra = server["cloud_id"], server.get("extra") or {}
+            kind = extra.get("type")
+            if kind == "cloud":
+                results[vm_id] = SnapshotFetch(state="unsupported", error="OVH Public Cloud snapshot listings do not expose their source VM IDs.")
+                continue
+            if kind != "vps":
+                results[vm_id] = SnapshotFetch(state="unsupported")
+                continue
+            try:
+                snap = client.get(f"/vps/{quote(vm_id, safe='')}/snapshot")
+                results[vm_id] = SnapshotFetch(items=[VmSnapshot(
+                    id=str(snap.get("id") or f"{vm_id}/snapshot"), name=snap.get("name") or "VPS snapshot", kind="vm",
+                    created_at=snap.get("creationDate"), status=snap.get("status") or "unknown",
+                )] if snap else [])
+            except ovh.ResourceNotFoundError:
+                results[vm_id] = SnapshotFetch()  # This singleton resource is absent when no VPS snapshot exists.
+            except Exception as exc:
+                results[vm_id] = snapshot_failure(exc)
+        return results
+
     def fetch_servers(self) -> list[dict[str, Any]]:
+        self.server_inventory_complete = False
         client = self._ovh_connect()
 
         errors: list[str] = []
@@ -414,4 +503,5 @@ class OVHProvider(CloudProvider):
             raise RuntimeError("; ".join(errors[:5]))
         self.warnings = errors[:5]
 
+        self.server_inventory_complete = not errors
         return servers

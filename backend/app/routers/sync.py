@@ -11,11 +11,14 @@ from datetime import datetime, timezone
 from .. import models, schemas
 from ..database import get_db, DATABASE_URL
 from ..providers import get_provider
+from ..providers.base import ServerNotFoundError
 from ..auth import require_perm
 from ..crypto import decrypt_config
 from ..event_log_utils import add_event_log
+from ..snapshots import merge_snapshot_inventory, preserve_snapshot_inventory, snapshot_failure
 from ..ssh_utils import fetch_ssh_ips
 from ..ws_manager import manager
+from .resource_map import invalidate_cache as _invalidate_map_cache
 from .servers import _server_all_ips, _resolve_rdns_concurrent, _rdns_setting_enabled
 
 router = APIRouter(prefix="/api/sync", tags=["sync"])
@@ -27,6 +30,9 @@ SYNC_BATCH_DELAY_S: float = 0.02
 DEADLOCK_RETRIES: int = 3
 SYNC_PROVIDER_PARALLELISM: int = 8
 FETCH_TIMEOUT_S: int = 300
+MICRO_SYNC_TIMEOUT_S = 60
+_micro_syncing: set[int] = set()
+_micro_sync_lock = threading.Lock()
 
 
 def _get_default_ssh(db):
@@ -76,28 +82,187 @@ def _get_active_providers(db: Session) -> list[str]:
     return [provider for (provider,) in rows if provider]
 
 
-def _fetch_provider_servers(cred, stop_event) -> tuple[list, list[str]]:
-    """Returns (servers, warnings) with a 300s timeout, raising
-    RuntimeError on a stop request or timeout."""
+def _fetch_with_timeout(fetch, stop_event, timeout: float | None = None):
+    """Bound provider work; abandoned workers receive cancellation and never own a DB session."""
     if stop_event.is_set():
         raise RuntimeError(_SYNC_STOPPED_MSG)
 
-    provider = get_provider(cred.provider, decrypt_config(cred.config or {}))
+    cancelled = threading.Event()
+    budget = FETCH_TIMEOUT_S if timeout is None else timeout
     # No `with`: leaving the block would wait for a hung call and defeat the timeout.
     ex = concurrent.futures.ThreadPoolExecutor(max_workers=1)
     try:
-        future = ex.submit(provider.fetch_servers)
-        deadline = time.monotonic() + FETCH_TIMEOUT_S
+        future = ex.submit(fetch, cancelled)
+        deadline = time.monotonic() + budget
         while True:
             try:
-                return future.result(timeout=min(1.0, FETCH_TIMEOUT_S)), provider.warnings
+                result = future.result(timeout=min(1.0, budget))
+                if stop_event.is_set():
+                    raise RuntimeError(_SYNC_STOPPED_MSG)
+                return result
             except concurrent.futures.TimeoutError:
+                if future.done():
+                    future.result()  # Propagate provider timeouts, including completion races.
+                    continue
                 if stop_event.is_set():
                     raise RuntimeError(_SYNC_STOPPED_MSG)
                 if time.monotonic() >= deadline:
-                    raise RuntimeError(f"Provider fetch timed out after {FETCH_TIMEOUT_S} seconds")
+                    raise RuntimeError(f"Provider fetch timed out after {budget} seconds")
     finally:
+        cancelled.set()
         ex.shutdown(wait=False, cancel_futures=True)
+
+
+def _fetch_provider_servers(cred, stop_event) -> tuple[list, list[str], tuple[str, ...] | None]:
+    provider = get_provider(cred.provider, decrypt_config(cred.config or {}))
+    servers = _fetch_with_timeout(lambda cancelled: provider.fetch_servers(), stop_event)
+    warnings = list(provider.warnings)
+    if not getattr(provider, "server_inventory_complete", False):
+        warnings.append("Server inventory is incomplete; deletion cleanup skipped")
+    ids = [s.get("cloud_id") for s in servers]
+    if any(not cloud_id for cloud_id in ids) or len(ids) != len(set(ids)):
+        warnings.append("Missing or duplicate cloud server identities; deletion cleanup skipped")
+    return servers, warnings, getattr(provider, "server_inventory_regions", None)
+
+
+def _micro_sync_credential(db, server):
+    source = (server.extra or {}).get("snapshot_inventory") or {}
+    credential_id = source.get("source_credential_id")
+    if credential_id is not None:
+        credential = db.get(models.Credential, credential_id)
+        if credential and credential.provider == server.provider and credential.is_active and credential.cred_type == "api":
+            return credential
+        raise HTTPException(409, "The source credential is unavailable; update it or run a full sync")
+    credentials = db.query(models.Credential).filter(
+        models.Credential.provider == server.provider, models.Credential.is_active.is_(True), models.Credential.cred_type == "api",
+    ).limit(2).all()
+    if len(credentials) != 1:
+        raise HTTPException(409, "Run a full sync once to associate this server with its source credential")
+    return credentials[0]
+
+
+def _locked_micro_server(db, server_id, cloud_id, provider, credential_id):
+    row = (db.query(models.Server).filter(models.Server.id == server_id)
+           .populate_existing().with_for_update().one_or_none())
+    if row is None:
+        raise HTTPException(404, "Server not found")
+    source_id = ((row.extra or {}).get("snapshot_inventory") or {}).get("source_credential_id")
+    if row.cloud_id != cloud_id or row.provider != provider or source_id not in (None, credential_id):
+        raise HTTPException(409, "Server identity changed during sync; retry")
+    return row
+
+
+def micro_sync_server(db, server_id: int, username: str):
+    """Refresh exactly one existing server. Full discovery, pruning, SSH, and cron stay separate."""
+    with _micro_sync_lock:
+        if server_id in _micro_syncing:
+            raise HTTPException(409, "This server is already syncing")
+        _micro_syncing.add(server_id)
+    try:
+        row = db.get(models.Server, server_id)
+        if row is None:
+            raise HTTPException(404, "Server not found")
+        if not row.cloud_id or row.provider == "custom":
+            raise HTTPException(400, "This server has no cloud resource to sync; use SSH sync")
+        credential = _micro_sync_credential(db, row)
+        credential_id, provider_name, cloud_id = credential.id, row.provider, row.cloud_id
+        provider = get_provider(provider_name, decrypt_config(credential.config or {}))
+        view = {"cloud_id": cloud_id, "provider": provider_name, "name": row.name, "region": row.region, "zone": row.zone, "extra": row.extra or {}}
+        db.commit()  # Do not hold a database transaction open across provider requests.
+        started_at, deadline = datetime.now(timezone.utc), time.monotonic() + MICRO_SYNC_TIMEOUT_S
+        stopped = threading.Event()
+        raw = _fetch_with_timeout(lambda cancelled: provider.fetch_server(view), stopped, timeout=MICRO_SYNC_TIMEOUT_S)
+        if raw.get("cloud_id") != cloud_id or raw.get("provider") != provider_name:
+            raise ValueError("Provider returned a different server identity")
+        normalized = schemas.ServerBase.model_validate(raw).model_dump(exclude_unset=True)
+        normalized["cloud_id"] = cloud_id
+        row = _locked_micro_server(db, server_id, cloud_id, provider_name, credential_id)
+        if row.last_synced and row.last_synced > started_at:
+            raise HTTPException(409, "Another sync refreshed this server; retry if needed")
+        _upsert_one_server(db, normalized, {cloud_id: row}, set(), credential_id)
+        db.commit()
+        try:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("Micro-sync time budget exhausted")
+            snapshots = _fetch_with_timeout(lambda cancelled: provider.fetch_server_snapshots([raw], cancelled, targeted=True), stopped, timeout=remaining)
+            fetched = snapshots.get(cloud_id) or snapshot_failure()
+        except Exception as exc:
+            fetched = snapshot_failure(exc)
+        row = _locked_micro_server(db, server_id, cloud_id, provider_name, credential_id)
+        extra = row.extra or {}
+        row.extra = {**extra, "snapshot_inventory": merge_snapshot_inventory(
+            extra.get("snapshot_inventory"), fetched, credential_id, started_at, completed_at=datetime.now(timezone.utc),
+        )}
+        add_event_log(db, source="sync", resource=f"server:{server_id}", event="Server micro-sync completed", owner=username,
+                      severity="warning" if fetched.state == "error" else "info", message="VM details refreshed; snapshot retrieval failed" if fetched.state == "error" else "Server details and snapshots refreshed", tags=[provider_name])
+        db.commit()
+        _invalidate_map_cache(f"server:{server_id}")
+        manager.broadcast({"type": "server_list_changed", "server_id": server_id})
+        return row
+    except ServerNotFoundError:
+        row = _locked_micro_server(db, server_id, cloud_id, provider_name, credential_id)
+        if row.last_synced and row.last_synced > started_at:
+            db.rollback()
+            raise HTTPException(409, "Another sync refreshed this server; retry if needed")
+        db.delete(row)
+        add_event_log(db, source="sync", resource=f"server:{server_id}", event="Deleted server removed from inventory", owner=username,
+                      message="The primary cloud server lookup confirmed the resource no longer exists", tags=[provider_name])
+        db.commit()
+        _invalidate_map_cache(f"server:{server_id}")
+        manager.broadcast({"type": "server_list_changed", "server_id": server_id})
+        raise HTTPException(410, "This server no longer exists in the provider and was removed from inventory")
+    except HTTPException:
+        db.rollback()
+        raise
+    except NotImplementedError:
+        db.rollback()
+        raise HTTPException(400, "Per-server cloud sync is unavailable for this resource")
+    except Exception:
+        db.rollback()
+        add_event_log(db, source="sync", resource=f"server:{server_id}", event="Server micro-sync failed", owner=username,
+                      severity="warning", message="Could not refresh this server; check provider access and retry")
+        db.commit()
+        raise HTTPException(502, "Could not refresh this server; check provider access and retry")
+    finally:
+        with _micro_sync_lock:
+            _micro_syncing.discard(server_id)
+
+
+def _sync_server_snapshots(db, cred, servers: list[dict], stop_event, warnings: list[str]) -> None:
+    if not servers:
+        return
+    attempted_at = datetime.now(timezone.utc)
+    try:
+        provider = get_provider(cred.provider, decrypt_config(cred.config or {}))
+        fetched = _fetch_with_timeout(lambda cancelled: provider.fetch_server_snapshots(servers, cancelled), stop_event)
+    except Exception as exc:
+        if stop_event.is_set():
+            raise RuntimeError(_SYNC_STOPPED_MSG)
+        snapshot_failure(exc)  # logs type/status
+        fetched = {}
+    completed_at = datetime.now(timezone.utc)
+    failed = 0
+    ids = sorted({s["cloud_id"] for s in servers if s.get("cloud_id")})
+    for start in range(0, len(ids), SYNC_BATCH_SIZE):
+        if stop_event.is_set():
+            raise RuntimeError(_SYNC_STOPPED_MSG)
+        # Reload and lock before replacing JSONB so concurrent metadata updates survive.
+        rows = (db.query(models.Server)
+                .filter(models.Server.provider == cred.provider, models.Server.cloud_id.in_(ids[start:start + SYNC_BATCH_SIZE]))
+                .order_by(models.Server.id).populate_existing().with_for_update().all())
+        for row in rows:
+            extra = row.extra or {}
+            previous = extra.get("snapshot_inventory") or {}
+            if previous.get("source_credential_id") != cred.id:
+                continue
+            result = fetched.get(row.cloud_id) or snapshot_failure()
+            inventory = merge_snapshot_inventory(previous, result, cred.id, attempted_at, completed_at=completed_at)
+            row.extra = {**extra, "snapshot_inventory": inventory}
+            failed += inventory["state"] == "error"
+        db.commit()
+    if failed:
+        warnings.append(f"Snapshot retrieval failed for {failed} server(s); previous snapshots retained where available")
 
 
 def _load_existing_servers_by_cloud_id(db, srv_list: list, provider_name: str) -> dict:
@@ -115,11 +280,12 @@ def _load_existing_servers_by_cloud_id(db, srv_list: list, provider_name: str) -
     return existing_map
 
 
-def _upsert_one_server(db, srv: dict, existing_map: dict, allowed_cols: set) -> tuple[bool, models.Server | None]:
+def _upsert_one_server(db, srv: dict, existing_map: dict, allowed_cols: set, credential_id: int) -> tuple[bool, models.Server | None]:
     """Updates an existing Server row or creates a new one from a provider's
     raw server dict. Returns (was_update, newly_created_server_or_None)."""
     cloud_id = srv.get("cloud_id")
     existing = existing_map.get(cloud_id) if cloud_id else None
+    srv = {**srv, "extra": preserve_snapshot_inventory(srv.get("extra") or {}, (existing.extra or {}) if existing else {}, credential_id)}
 
     if existing:
         old_status = existing.status
@@ -160,8 +326,17 @@ def _upsert_servers_in_batches(db, log, cred, srv_list: list, existing_map: dict
             b_added = b_updated = 0
             b_new: list[models.Server] = []
             try:
-                for srv in srv_list[batch_start : batch_start + SYNC_BATCH_SIZE]:
-                    was_update, new_srv = _upsert_one_server(db, srv, existing_map, allowed_cols)
+                batch = srv_list[batch_start:batch_start + SYNC_BATCH_SIZE]
+                cloud_ids = {s["cloud_id"] for s in batch if s.get("cloud_id")}
+                if cloud_ids:
+                    fresh = (db.query(models.Server)
+                             .filter(models.Server.provider == cred.provider, models.Server.cloud_id.in_(cloud_ids))
+                             .order_by(models.Server.id).populate_existing().with_for_update().all())
+                    for cloud_id in cloud_ids:
+                        existing_map.pop(cloud_id, None)
+                    existing_map.update({row.cloud_id: row for row in fresh})
+                for srv in batch:
+                    was_update, new_srv = _upsert_one_server(db, srv, existing_map, allowed_cols, cred.id)
                     if new_srv is not None and new_srv.cloud_id:
                         existing_map[new_srv.cloud_id] = new_srv  # same id twice in one fetch
                     if was_update:
@@ -197,33 +372,28 @@ def _upsert_servers_in_batches(db, log, cred, srv_list: list, existing_map: dict
     return added, updated, new_servers
 
 
-STALE_MAX_FRACTION = 0.3  # refuse to prune more than this share of a cluster's rows in one sync
-
-
-def _prune_stale_nutanix(db, srv_list: list, warnings: list[str]) -> int:
-    """Delete Nutanix rows whose VM no longer exists in a cluster this fetch covered.
-    shortcut: nutanix only (clusters map 1:1 to a Prism); other providers share regions across accounts, so they are not pruned."""
-    seen: dict[str, set] = {}
-    for s in srv_list:
-        cu = (s.get("extra") or {}).get("cluster_uuid")
-        if cu and s.get("cloud_id"):
-            seen.setdefault(cu, set()).add(s["cloud_id"])
+def _prune_stale_servers(db, cred, srv_list: list, observed_at: datetime | None = None,
+                         *, regions: tuple[str, ...] | None = None) -> int:
+    """Only a complete, successful inventory may prune its own credential's rows."""
+    observed_at = observed_at or datetime.now(timezone.utc)
+    if cred.provider == "aws" and regions is None:
+        return 0
+    present = {s["cloud_id"] for s in srv_list if s.get("cloud_id")}
+    rows = (db.query(models.Server)
+            .filter(models.Server.provider == cred.provider,
+                    models.Server.extra["snapshot_inventory"]["source_credential_id"].astext == str(cred.id))
+            .order_by(models.Server.id).populate_existing().with_for_update().all())
     removed = 0
-    for cu, ids in seen.items():
-        rows = (
-            db.query(models.Server)
-            .filter(models.Server.provider == "nutanix", models.Server.extra["cluster_uuid"].astext == cu)
-            .all()
-        )
-        stale = [r for r in rows if r.cloud_id not in ids]
-        if not stale:
+    for row in rows:
+        source_id = ((row.extra or {}).get("snapshot_inventory") or {}).get("source_credential_id")
+        if row.provider != cred.provider or source_id != cred.id or not row.cloud_id or row.cloud_id in present:
             continue
-        if len(stale) > len(rows) * STALE_MAX_FRACTION:
-            warnings.append(f"stale prune skipped for cluster {cu}: {len(stale)}/{len(rows)} rows")
+        if regions is not None and row.region not in regions:
             continue
-        for r in stale:
-            db.delete(r)
-        removed += len(stale)
+        if row.last_synced and row.last_synced > observed_at:
+            continue  # A concurrent micro-sync has confirmed this VM still exists.
+        db.delete(row)
+        removed += 1
     db.commit()
     return removed
 
@@ -244,7 +414,9 @@ def _sync_one_credential(db, cred) -> None:
     warnings: list[str] = []
     error = None
     try:
-        srv_list, warnings = _fetch_provider_servers(cred, stop_event)
+        inventory_started_at = datetime.now(timezone.utc)
+        srv_list, warnings, regions = _fetch_provider_servers(cred, stop_event)
+        inventory_complete = not warnings
         if stop_event.is_set():
             raise RuntimeError(_SYNC_STOPPED_MSG)
 
@@ -253,8 +425,16 @@ def _sync_one_credential(db, cred) -> None:
             db, log, cred, srv_list, existing_map, stop_event
         )
 
-        if cred.provider == "nutanix" and srv_list and not stop_event.is_set():
-            removed = _prune_stale_nutanix(db, srv_list, warnings)
+        try:
+            _sync_server_snapshots(db, cred, srv_list, stop_event, warnings)
+        except Exception:
+            db.rollback()
+            if stop_event.is_set():
+                raise RuntimeError(_SYNC_STOPPED_MSG)
+            warnings.append("Snapshot inventory could not be saved; server updates completed")
+
+        if inventory_complete and not stop_event.is_set():
+            removed = _prune_stale_servers(db, cred, srv_list, inventory_started_at, regions=regions)
             if removed:
                 warnings.append(f"servers_removed={removed}")
 
@@ -290,6 +470,7 @@ def _sync_one_credential(db, cred) -> None:
     )
     db.commit()
 
+    _invalidate_map_cache()
     manager.broadcast({
         "type": "sync_complete",
         "log_id": log.id,

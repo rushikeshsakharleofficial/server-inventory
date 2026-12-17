@@ -1,5 +1,6 @@
 from typing import Any
-from .base import CloudProvider
+from .base import CloudProvider, ServerNotFoundError
+from ..snapshots import SnapshotFetch, VmSnapshot, snapshot_failure
 
 POWER_STATE_MAP = {
     "running": "running",
@@ -92,6 +93,7 @@ class AzureProvider(CloudProvider):
         }
 
     def fetch_servers(self) -> list[dict[str, Any]]:
+        self.server_inventory_complete = False
         try:
             from azure.mgmt.compute import ComputeManagementClient
             from azure.mgmt.network import NetworkManagementClient
@@ -104,10 +106,125 @@ class AzureProvider(CloudProvider):
         compute = ComputeManagementClient(credential, subscription_id)
         network = NetworkManagementClient(credential, subscription_id)
 
+        self.server_inventory_complete = True
         return [
             self._map_vm(compute, network, vm, subscription_id)
             for vm in compute.virtual_machines.list_all()
         ]
+
+    def fetch_server(self, server):
+        from azure.mgmt.compute import ComputeManagementClient
+        from azure.mgmt.network import NetworkManagementClient
+        from azure.core.exceptions import ResourceNotFoundError
+
+        parts = server["cloud_id"].strip("/").split("/")
+        subscription = self.config["subscription_id"]
+        if len(parts) != 8 or parts[1].lower() != subscription.lower():
+            raise ValueError("Unexpected VM identity")
+        credential = self._az_credential()
+        limits = {"connection_timeout": 10, "read_timeout": 30, "retry_total": 2}
+        compute = ComputeManagementClient(credential, subscription, **limits)
+        network = NetworkManagementClient(credential, subscription, **limits)
+        try:
+            vm = compute.virtual_machines.get(parts[3], parts[7])
+        except ResourceNotFoundError as exc:
+            raise ServerNotFoundError("Server no longer exists") from exc
+        return self._map_vm(compute, network, vm, subscription)
+
+    def fetch_server_snapshots(self, servers, stop_event, *, targeted=False):
+        from azure.mgmt.compute import ComputeManagementClient
+
+        if stop_event.is_set():
+            return {}
+        try:
+            compute = ComputeManagementClient(
+                self._az_credential(), self.config["subscription_id"], connection_timeout=10, read_timeout=30, retry_total=2,
+            )
+        except Exception as exc:
+            return {s["cloud_id"]: snapshot_failure(exc) for s in servers}
+        results, disks = {}, {}
+        for server in servers:
+            if stop_event.is_set():
+                break
+            vm_id = server["cloud_id"]
+            try:
+                parts = vm_id.strip("/").split("/")
+                if len(parts) != 8 or parts[1].lower() != self.config["subscription_id"].lower():
+                    raise ValueError("Unexpected VM identity")
+                vm = compute.virtual_machines.get(parts[3], parts[7])
+                profile = vm.storage_profile
+                attached = [profile.os_disk, *(profile.data_disks or [])] if profile else []
+                managed_disks = []
+                for disk in attached:
+                    managed = getattr(disk, "managed_disk", None)
+                    if managed and managed.id:
+                        disk_parts = managed.id.strip("/").split("/")
+                        if len(disk_parts) != 8 or disk_parts[1].lower() != self.config["subscription_id"].lower():
+                            raise ValueError("Unexpected disk identity")
+                        current = compute.disks.get(disk_parts[3], disk_parts[7])
+                        if not current.unique_id:
+                            raise ValueError("Missing unique disk identity")
+                        managed_disks.append((managed.id, disk.name, current.unique_id))
+                for disk_id, name, unique_id in managed_disks:
+                    disks.setdefault(disk_id.lower(), []).append((vm_id, disk_id, name, unique_id))
+                results[vm_id] = SnapshotFetch(state="ready" if managed_disks else "unsupported")
+            except Exception as exc:
+                results[vm_id] = snapshot_failure(exc)
+        if not disks or stop_event.is_set():
+            return results
+        try:
+            records = self._targeted_snapshots(disks, stop_event) if targeted else compute.snapshots.list()
+            for snap in records:
+                if stop_event.is_set():
+                    break
+                source = snap.creation_data.source_resource_id if snap.creation_data else None
+                for vm_id, disk_id, name, unique_id in disks.get((source or "").lower(), []):
+                    source_unique_id = getattr(snap.creation_data, "source_unique_id", None)
+                    if not source_unique_id:
+                        results[vm_id] = snapshot_failure()
+                        continue
+                    if source_unique_id != unique_id or results[vm_id].state != "ready":
+                        continue
+                    results[vm_id].items.append(VmSnapshot(
+                        id=snap.id, name=snap.name or snap.id, kind="disk", status=snap.provisioning_state or "unknown",
+                        created_at=snap.time_created, size_gb=snap.disk_size_gb, source_disk_id=disk_id, source_disk_name=name,
+                    ))
+        except Exception as exc:
+            results = {vm: snapshot_failure(exc) if r.state == "ready" else r for vm, r in results.items()}
+        return results
+
+    def _targeted_snapshots(self, disks, stop_event):
+        import json
+        import requests
+        from types import SimpleNamespace
+
+        sources = ",".join(json.dumps(disk_id) for disk_id in disks)
+        body = {
+            "subscriptions": [self.config["subscription_id"]],
+            "query": "Resources | where type =~ 'microsoft.compute/snapshots' "
+                     f"| where tostring(properties.creationData.sourceResourceId) in~ ({sources}) | project id, name, properties",
+            "options": {"$top": 1000, "resultFormat": "objectArray"},
+        }
+        headers = {"Authorization": f"Bearer {self._az_token()}"}
+        while not stop_event.is_set():
+            resp = requests.post(
+                "https://management.azure.com/providers/Microsoft.ResourceGraph/resources?api-version=2022-10-01",
+                json=body, headers=headers, timeout=30,
+            )
+            resp.raise_for_status()
+            data = resp.json()
+            for row in data["data"]:
+                props = row.get("properties") or {}
+                creation = props.get("creationData") or {}
+                yield SimpleNamespace(
+                    id=row["id"], name=row.get("name"), provisioning_state=props.get("provisioningState"),
+                    creation_data=SimpleNamespace(source_resource_id=creation.get("sourceResourceId"), source_unique_id=creation.get("sourceUniqueId")),
+                    time_created=props.get("timeCreated"), disk_size_gb=props.get("diskSizeGB"),
+                )
+            token = data.get("$skipToken")
+            if not token:
+                break
+            body["options"]["$skipToken"] = token
 
     def _az_token(self) -> str:
         import requests
