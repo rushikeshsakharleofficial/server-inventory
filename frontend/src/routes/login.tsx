@@ -34,6 +34,17 @@ function LoginPage() {
           navigate({ to: "/setup" });
           return;
         }
+        // Remember-me cookie may still be valid (the "/" redirect runs on the server and cannot see it).
+        const me = await fetch(`${API_BASE}/api/auth/me`, {
+          credentials: "include",
+          headers: { "X-Requested-With": "sic", Accept: "application/json" },
+        });
+        if (me.ok && active) {
+          const u = await me.json();
+          userStore.set({ username: u.username, full_name: u.full_name, role: u.role });
+          navigate({ to: "/dashboard" });
+          return;
+        }
       } catch {
         // Show the form but say why: a failed check can hide a fresh install's setup page.
         if (active) setError(`Cannot reach the API at ${API_BASE}. Check the port is open and this address is in ALLOWED_ORIGINS.`);
